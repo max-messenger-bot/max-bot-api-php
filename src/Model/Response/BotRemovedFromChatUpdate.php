@@ -41,6 +41,7 @@ class BotRemovedFromChatUpdate extends Update
 
     /**
      * @return User|null Пользователь, удаливший бота из чата или канала, если он передан в обновлении.
+     * @deprecated С 10.12.2026 MAX перестанет передавать поле `user` в событии `bot_removed`.
      */
     public function getUser(): ?User
     {

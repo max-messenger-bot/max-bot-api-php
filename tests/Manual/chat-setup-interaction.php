@@ -123,7 +123,7 @@ Max::instructionToChat('Удалите бота из группового чат
 $removeValidator = static function (BotRemovedFromChatEvent $event) use ($chatId): bool {
     return !$event->isChannel() && $event->getChatId() === $chatId;
 };
-Max::waitForEvent([UpdateType::BotRemoved], $removeValidator);
+Max::waitForEvent([UpdateType::BotRemoved], $removeValidator, userId: null);
 Console::success('Событие удаления бота из чата получено.');
 
 // Проверка получения чата после удаления бота.

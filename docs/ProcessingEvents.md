@@ -391,10 +391,10 @@ $bot->onException(function (Throwable $exception, BaseEvent $event): bool {
 
 Если у события нет пользователя, метод выбросит `UserMissingException`.
 
-**Используют:** `BotAddedToChatEvent`, `BotAdminPermissionsChangedEvent`, `BotRemovedFromChatEvent`,
-`BotStartedEvent`, `ChatTitleChangedEvent`, `CommentCreatedEvent`, `CommentEditedEvent`, `CommentRemovedEvent`,
-`DialogClearedEvent`, `DialogMutedEvent`, `DialogUnmutedEvent`, `MessageCallbackEvent`, `MessageCreatedEvent`,
-`MessageEditedEvent`, `MessageRemovedEvent`, `UserAddedToChatEvent`, `UserRemovedFromChatEvent`.
+**Используют:** `BotAdminPermissionsChangedEvent`, `BotStartedEvent`, `ChatTitleChangedEvent`,
+`CommentCreatedEvent`, `CommentEditedEvent`, `CommentRemovedEvent`, `DialogClearedEvent`, `DialogMutedEvent`,
+`DialogUnmutedEvent`, `MessageCallbackEvent`, `MessageCreatedEvent`, `MessageEditedEvent`,
+`MessageRemovedEvent`, `UserAddedToChatEvent`, `UserRemovedFromChatEvent`.
 
 ### MessageEventTrait (трейд сообщения)
 
@@ -570,27 +570,27 @@ $bot->onException(function (Throwable $exception, BaseEvent $event): bool {
 
 ### BotAddedToChatEvent
 
-| Метод         | Возвращает   | Описание                                        |
-|---------------|--------------|-------------------------------------------------|
-| `getChatId()` | `int`        | ID чата, куда добавлен бот                      |
-| `getUser()`   | `User\|null` | Пользователь, добавивший бота, если передан     |
-| `getUserId()` | `int\|null`  | ID пользователя, добавившего бота, если передан |
-| `isChannel()` | `bool`       | `true`, если бот добавлен в канал               |
+| Метод         | Возвращает   | Описание                                                 |
+|---------------|--------------|----------------------------------------------------------|
+| `getChatId()` | `int`        | ID чата, куда добавлен бот                               |
+| `getUser()`   | `User\|null` | Устарел. Пользователь, добавивший бота, если передан     |
+| `getUserId()` | `int\|null`  | Устарел. ID пользователя, добавившего бота, если передан |
+| `isChannel()` | `bool`       | `true`, если бот добавлен в канал                        |
 
-**Трейды:** `SendMessageToChatTrait`, `SendMessageToUserTrait`
+**Трейды:** `SendMessageToChatTrait`
+
+> С 10.12.2026 MAX перестанет передавать в `bot_added` данные пользователя добавившего бота.
 
 ### BotRemovedFromChatEvent
 
-| Метод         | Возвращает   | Описание                                       |
-|---------------|--------------|------------------------------------------------|
-| `getChatId()` | `int`        | ID чата, откуда удалён бот                     |
-| `getUser()`   | `User\|null` | Пользователь, удаливший бота, если передан     |
-| `getUserId()` | `int\|null`  | ID пользователя, удалившего бота, если передан |
-| `isChannel()` | `bool`       | `true`, если бот удалён из канала              |
+| Метод         | Возвращает   | Описание                                                |
+|---------------|--------------|---------------------------------------------------------|
+| `getChatId()` | `int`        | ID чата, откуда удалён бот                              |
+| `getUser()`   | `User\|null` | Устарел. Пользователь, удаливший бота, если передан     |
+| `getUserId()` | `int\|null`  | Устарел. ID пользователя, удалившего бота, если передан |
+| `isChannel()` | `bool`       | `true`, если бот удалён из канала                       |
 
-**Трейды:** `SendMessageToUserTrait`
-
-> Отправки в чат у этого события нет: бот из чата уже удалён.
+> С 10.12.2026 MAX перестанет передавать в `bot_removed` данные пользователя удалившего бота.
 
 ### BotAdminPermissionsChangedEvent
 

@@ -595,7 +595,8 @@ $apiConfig->setPostRetryAttempts(null);         // использовать об
 
 - `BadRequestException` — неверный запрос (400)
 - `UnauthorizedException` — неавторизован (401)
-- `ForbiddenException` — доступ запрещён (403)
+- `ForbiddenException` — доступ запрещён (403): пользователь приостановил бота, удалил чат или канал с ботом,
+  бот не является администратором чата или канала либо у него недостаточно прав
 - `NotFoundException` — ресурс не найден (404)
 - `TooManyRequestsException` — слишком много запросов (429), после исчерпания повторных попыток
 

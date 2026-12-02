@@ -17,16 +17,6 @@ final class BotAddedToChatEventTest extends Unit
         self::assertSame(100, $this->createEvent()->getChatId());
     }
 
-    public function testGetUser(): void
-    {
-        self::assertNull($this->createEvent()->getUser());
-    }
-
-    public function testGetUserId(): void
-    {
-        self::assertNull($this->createEvent()->getUserId());
-    }
-
     public function testIsChannelFalse(): void
     {
         self::assertFalse($this->createEvent(isChannel: false)->isChannel());
@@ -37,17 +27,7 @@ final class BotAddedToChatEventTest extends Unit
         self::assertTrue($this->createEvent(isChannel: true)->isChannel());
     }
 
-    public function testUserWhenPresent(): void
-    {
-        $event = $this->createEvent(withUser: true);
-        $user = $event->getUser();
-
-        self::assertNotNull($user);
-        self::assertSame(200, $user->getUserId());
-        self::assertSame(200, $event->getUserId());
-    }
-
-    private function createEvent(bool $isChannel = false, bool $withUser = false): BotAddedToChatEvent
+    private function createEvent(bool $isChannel = false): BotAddedToChatEvent
     {
         $data = [
             'update_type' => 'bot_added',
@@ -55,10 +35,6 @@ final class BotAddedToChatEventTest extends Unit
             'chat_id' => 100,
             'is_channel' => $isChannel,
         ];
-        if ($withUser) {
-            $data['user'] = ['user_id' => 200, 'first_name' => 'Иван', 'is_bot' => false];
-        }
-
         $event = BaseEvent::new(Update::newFromData($data), new MaxApiClient('test-token'), []);
         self::assertInstanceOf(BotAddedToChatEvent::class, $event);
 

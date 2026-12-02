@@ -121,11 +121,21 @@ $event->apiClient->sendMessageToChat($event->getChatId(), 'Привет');
     - **UserAddedToChatEvent**
     - **UserRemovedFromChatEvent**
 - `$event->sendMessageToUser($message, $disableLinkPreview = false)`
-    - все события из списка выше
-    - **BotRemovedFromChatEvent**
+    - **BotAdminPermissionsChangedEvent**
+    - **BotStartedEvent**
+    - **ChatTitleChangedEvent**
     - **CommentCreatedEvent**
     - **CommentEditedEvent**
     - **CommentRemovedEvent**
+    - **DialogClearedEvent**
+    - **DialogMutedEvent**
+    - **DialogUnmutedEvent**
+    - **MessageCallbackEvent**
+    - **MessageCreatedEvent**
+    - **MessageEditedEvent**
+    - **MessageRemovedEvent**
+    - **UserAddedToChatEvent**
+    - **UserRemovedFromChatEvent**
 - `$event->forwardToChat($chatId)`, `$event->forwardToUser($userId)`,
   `$event->reply($message, $asReply = false, $disableLinkPreview = false)`,
   `$event->replyToUser($message, $forwardOrigMessage = false, $disableLinkPreview = false)`

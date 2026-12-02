@@ -9,6 +9,7 @@ use JsonException;
 use MaxMessenger\Bot\Exception\ActionProhibited;
 use MaxMessenger\Bot\Model\Response\BaseResponseModel;
 use MaxMessenger\Bot\Model\Response\BotAddedToChatUpdate;
+use MaxMessenger\Bot\Model\Response\BotStartedUpdate;
 use MaxMessenger\Bot\Model\Response\Button;
 use MaxMessenger\Bot\Model\Response\CallbackButton;
 use MaxMessenger\Bot\Model\Response\FailedUserDetails;
@@ -189,24 +190,23 @@ final class BaseResponseModelTest extends Unit
     public function testSerializationRoundTrip(): void
     {
         $data = [
-            'update_type' => 'bot_added',
+            'update_type' => 'bot_started',
             'timestamp' => 1_700_000_000_000,
             'chat_id' => 100,
-            'is_channel' => false,
             'user' => ['user_id' => 200, 'first_name' => 'Иван', 'is_bot' => false],
         ];
-        $update = BotAddedToChatUpdate::newFromData($data);
+        $update = BotStartedUpdate::newFromData($data);
         $update->getUser();
 
         self::assertSame($data, $update->__serialize());
 
         $restored = unserialize(serialize($update));
 
-        self::assertInstanceOf(BotAddedToChatUpdate::class, $restored);
+        self::assertInstanceOf(BotStartedUpdate::class, $restored);
         self::assertSame($data, $restored->getRawData());
         self::assertTrue($restored->isValid());
-        self::assertSame('bot_added', $restored->getUpdateTypeRaw());
-        self::assertSame(200, $restored->getUser()?->getUserId());
+        self::assertSame('bot_started', $restored->getUpdateTypeRaw());
+        self::assertSame(200, $restored->getUser()->getUserId());
     }
 
     public function testUnserializeLegacyProperties(): void
@@ -233,6 +233,5 @@ final class BaseResponseModelTest extends Unit
         self::assertTrue($restored->isValid());
         self::assertSame('bot_added', $restored->getUpdateTypeRaw());
         self::assertSame(100, $restored->getChatId());
-        self::assertNull($restored->getUser());
     }
 }

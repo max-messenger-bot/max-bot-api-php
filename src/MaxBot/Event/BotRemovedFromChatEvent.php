@@ -14,8 +14,6 @@ use MaxMessenger\Bot\Model\Response\User;
  */
 final class BotRemovedFromChatEvent extends BaseEvent
 {
-    use SendMessageToUserTrait;
-
     /**
      * @return int Идентификатор чата или канала, откуда был удалён бот.
      */
@@ -26,17 +24,21 @@ final class BotRemovedFromChatEvent extends BaseEvent
 
     /**
      * @return User|null Пользователь, удаливший бота из чата или канала, если он передан в обновлении.
+     * @deprecated С 10.12.2026 MAX перестанет передавать поле `user` в событии `bot_removed`.
      */
     public function getUser(): ?User
     {
+        /** @psalm-suppress DeprecatedMethod */
         return $this->update->getUser();
     }
 
     /**
      * @return int|null Идентификатор пользователя, удалившего бота, если он передан в обновлении.
+     * @deprecated С 10.12.2026 MAX перестанет передавать поле `user` в событии `bot_removed`.
      */
     public function getUserId(): ?int
     {
+        /** @psalm-suppress DeprecatedMethod */
         return $this->getUser()?->getUserId();
     }
 

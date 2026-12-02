@@ -15,7 +15,6 @@ use MaxMessenger\Bot\Model\Response\User;
 final class BotAddedToChatEvent extends BaseEvent
 {
     use SendMessageToChatTrait;
-    use SendMessageToUserTrait;
 
     /**
      * @return int Идентификатор чата или канала, куда был добавлен бот.
@@ -27,17 +26,21 @@ final class BotAddedToChatEvent extends BaseEvent
 
     /**
      * @return User|null Пользователь, добавивший бота в чат или канал, если он передан в обновлении.
+     * @deprecated С 10.12.2026 MAX перестанет передавать поле `user` в событии `bot_added`.
      */
     public function getUser(): ?User
     {
+        /** @psalm-suppress DeprecatedMethod */
         return $this->update->getUser();
     }
 
     /**
      * @return int|null Идентификатор пользователя, добавившего бота, если он передан в обновлении.
+     * @deprecated С 10.12.2026 MAX перестанет передавать поле `user` в событии `bot_added`.
      */
     public function getUserId(): ?int
     {
+        /** @psalm-suppress DeprecatedMethod */
         return $this->getUser()?->getUserId();
     }
 

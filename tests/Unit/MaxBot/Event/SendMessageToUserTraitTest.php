@@ -7,9 +7,7 @@ namespace MaxMessenger\Bot\Tests\Unit\MaxBot\Event;
 use Codeception\Test\Unit;
 use MaxMessenger\Bot\MaxApiClient;
 use MaxMessenger\Bot\MaxBot\Event\BaseEvent;
-use MaxMessenger\Bot\MaxBot\Event\BotAddedToChatEvent;
 use MaxMessenger\Bot\MaxBot\Event\BotAdminPermissionsChangedEvent;
-use MaxMessenger\Bot\MaxBot\Event\BotRemovedFromChatEvent;
 use MaxMessenger\Bot\MaxBot\Event\BotStartedEvent;
 use MaxMessenger\Bot\MaxBot\Event\ChatTitleChangedEvent;
 use MaxMessenger\Bot\MaxBot\Event\CommentRemovedEvent;
@@ -45,15 +43,6 @@ final class SendMessageToUserTraitTest extends Unit
     {
         $user = ['user_id' => 200, 'first_name' => 'Иван', 'is_bot' => false];
 
-        yield 'bot_added' => [
-            BotAddedToChatEvent::class,
-            [
-                'update_type' => 'bot_added',
-                'chat_id' => 100,
-                'user' => $user,
-                'is_channel' => false,
-            ],
-        ];
         yield 'bot_admin_permissions_changed' => [
             BotAdminPermissionsChangedEvent::class,
             [
@@ -63,15 +52,6 @@ final class SendMessageToUserTraitTest extends Unit
                 'bot_id' => 789,
                 'is_channel' => false,
                 'is_admin' => true,
-            ],
-        ];
-        yield 'bot_removed' => [
-            BotRemovedFromChatEvent::class,
-            [
-                'update_type' => 'bot_removed',
-                'chat_id' => 100,
-                'user' => $user,
-                'is_channel' => false,
             ],
         ];
         yield 'bot_started' => [
