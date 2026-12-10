@@ -5,12 +5,15 @@ declare(strict_types=1);
 namespace MaxMessenger\Bot\Tests\Unit\MaxBot\Event;
 
 use Codeception\Test\Unit;
+use MaxMessenger\Bot\Exception\AccessTokenException;
 use MaxMessenger\Bot\Exception\MaxBot\Event\SenderUnknownException;
 use MaxMessenger\Bot\MaxApiClient;
+use MaxMessenger\Bot\MaxApiConfig;
 use MaxMessenger\Bot\MaxBot\Event\BaseEvent;
 use MaxMessenger\Bot\MaxBot\Event\MessageCreatedEvent;
 use MaxMessenger\Bot\MaxBot\Event\MessageEventTrait;
 use MaxMessenger\Bot\Model\Enum\SenderAction;
+use MaxMessenger\Bot\Model\Response\ContactAttachment;
 use MaxMessenger\Bot\Model\Response\SendMessageResult;
 use MaxMessenger\Bot\Model\Response\Update;
 use MaxMessenger\Bot\Tests\Support\Fake\FakeMaxApiConfig;
@@ -21,7 +24,7 @@ use function json_encode;
 use const JSON_UNESCAPED_UNICODE;
 
 /**
- * Сетевые методы трейта {@see MessageEventTrait} через фейковый HTTP-клиент.
+ * Проверки методов трейта {@see MessageEventTrait}.
  */
 final class MessageEventTraitTest extends Unit
 {
@@ -59,6 +62,74 @@ final class MessageEventTraitTest extends Unit
         $call = $http->lastCall();
         self::assertNotNull($call);
         self::assertSame(['user_id' => 777], $call['query']);
+    }
+
+    public function testGetContactAttachment(): void
+    {
+        $event = $this->createEvent(attachments: [$this->createContactAttachment()]);
+        $contact = $event->getContactAttachment();
+
+        self::assertInstanceOf(ContactAttachment::class, $contact);
+        self::assertSame($contact, $event->getContactAttachment());
+        self::assertTrue($event->isContact());
+        self::assertTrue($event->isSelfContact());
+    }
+
+    public function testGetContactAttachmentWithKeyboard(): void
+    {
+        $event = $this->createEvent(attachments: [
+            ['type' => 'inline_keyboard', 'payload' => ['buttons' => [[
+                ['type' => 'callback', 'text' => 'Кнопка', 'payload' => 'test'],
+            ]]]],
+            $this->createContactAttachment(),
+        ]);
+
+        self::assertInstanceOf(ContactAttachment::class, $event->getContactAttachment());
+        self::assertTrue($event->isContact());
+        self::assertTrue($event->isSelfContact());
+    }
+
+    public function testIsContactWithoutContact(): void
+    {
+        $event = $this->createEvent();
+
+        self::assertNull($event->getContactAttachment());
+        self::assertFalse($event->isContact());
+    }
+
+    public function testIsSelfContactFalseWithIncompleteContactWithoutAccessToken(): void
+    {
+        $client = new MaxApiClient(new MaxApiConfig());
+        $vcf = "BEGIN:VCARD\nTEL:79990000000\nEND:VCARD\n";
+        $payloads = [
+            'missing hash' => ['vcf_info' => $vcf],
+            'empty hash' => ['vcf_info' => $vcf, 'hash' => ''],
+            'missing vcf_info' => ['hash' => 'test-hash'],
+            'empty vcf_info' => ['hash' => 'test-hash', 'vcf_info' => ''],
+        ];
+
+        foreach ($payloads as $case => $payload) {
+            $event = $this->createEvent(
+                attachments: [['type' => 'contact', 'payload' => $payload]],
+                apiClient: $client,
+            );
+
+            self::assertTrue($event->isContact());
+            self::assertFalse($event->isSelfContact(), $case);
+        }
+    }
+
+    public function testIsSelfContactFalseWithInvalidHash(): void
+    {
+        $event = $this->createEvent(attachments: [$this->createContactAttachment(validHash: false)]);
+
+        self::assertTrue($event->isContact());
+        self::assertFalse($event->isSelfContact());
+    }
+
+    public function testIsSelfContactFalseWithoutContact(): void
+    {
+        self::assertFalse($this->createEvent()->isSelfContact());
     }
 
     public function testIsUnsupported(): void
@@ -189,6 +260,18 @@ final class MessageEventTraitTest extends Unit
         self::assertSame(['user_id' => 200], $call['query']);
     }
 
+    public function testThrowsWhenCheckingCompleteContactWithoutAccessToken(): void
+    {
+        $event = $this->createEvent(
+            attachments: [$this->createContactAttachment()],
+            apiClient: new MaxApiClient(new MaxApiConfig()),
+        );
+
+        $this->expectException(AccessTokenException::class);
+
+        $event->isSelfContact();
+    }
+
     public function testUnknownChatTypeIsNotChannelChatOrDialog(): void
     {
         $event = $this->createEventWithUnknownChatType(new FakeMaxHttpClient());
@@ -198,9 +281,32 @@ final class MessageEventTraitTest extends Unit
         self::assertFalse($event->isDialog());
     }
 
-    private function createEvent(FakeMaxHttpClient $http): MessageCreatedEvent
+    /**
+     * @return array{type: 'contact', payload: array{vcf_info: string, hash: string}}
+     */
+    private function createContactAttachment(bool $validHash = true): array
     {
-        $client = new MaxApiClient(new FakeMaxApiConfig(), httpClient: $http);
+        $vcf = "BEGIN:VCARD\nTEL:79990000000\nEND:VCARD\n";
+        $hash = 'fc833a3d5f818adde2e77e10b6c7cd42a08a3eaa171fb95f614f733060083aca';
+
+        return [
+            'type' => 'contact',
+            'payload' => [
+                'vcf_info' => $vcf,
+                'hash' => $validHash ? $hash : 'invalid',
+            ],
+        ];
+    }
+
+    /**
+     * @param list<array<string, mixed>> $attachments
+     */
+    private function createEvent(
+        ?FakeMaxHttpClient $http = null,
+        array $attachments = [],
+        ?MaxApiClient $apiClient = null,
+    ): MessageCreatedEvent {
+        $client = $apiClient ?? new MaxApiClient(new FakeMaxApiConfig(), httpClient: $http ?? new FakeMaxHttpClient());
         $data = [
             'update_type' => 'message_created',
             'timestamp' => 1_700_000_000_000,
@@ -211,6 +317,9 @@ final class MessageEventTraitTest extends Unit
                 'body' => ['mid' => 'mid.1', 'seq' => 1, 'text' => 'Привет'],
             ],
         ];
+        if ($attachments !== []) {
+            $data['message']['body']['attachments'] = $attachments;
+        }
 
         $event = BaseEvent::new(Update::newFromData($data), $client, []);
         self::assertInstanceOf(MessageCreatedEvent::class, $event);

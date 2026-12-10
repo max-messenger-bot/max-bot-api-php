@@ -106,7 +106,7 @@ final class MaxDebug
         // Тип события
         $updateType = $update->getUpdateType();
         $updateTypeRaw = $update->getUpdateTypeRaw();
-        echo sprintf("Тип: %s (%s)\n", $updateType?->value ?? 'unknown', $updateTypeRaw);
+        echo sprintf("Тип: %s (%s)\n", $updateType->value ?? 'unknown', $updateTypeRaw);
 
         // Время
         $timestamp = $update->getTimestamp();

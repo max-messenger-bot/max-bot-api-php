@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace MaxMessenger\Bot\MaxBot\Event;
 
 use MaxMessenger\Bot\Model\Enum\ChatAdminPermission;
-use MaxMessenger\Bot\Model\Response\ContactAttachment;
 use MaxMessenger\Bot\Model\Response\Message;
 use MaxMessenger\Bot\Model\Response\MessageCreatedUpdate;
 
@@ -21,26 +20,6 @@ final class MessageCreatedEvent extends BaseEvent
 {
     use MessageEventTrait;
 
-    private ContactAttachment|false|null $contactAttachment = false;
-
-    /**
-     * @return ContactAttachment|null Контакт среди вложений сообщения.
-     */
-    public function getContactAttachment(): ?ContactAttachment
-    {
-        if ($this->contactAttachment !== false) {
-            return $this->contactAttachment;
-        }
-
-        foreach ($this->getMessage()->getBody()->getAttachments() ?? [] as $attachment) {
-            if ($attachment instanceof ContactAttachment) {
-                return $this->contactAttachment = $attachment;
-            }
-        }
-
-        return $this->contactAttachment = null;
-    }
-
     /**
      * @return Message Новое созданное сообщение.
      */
@@ -55,35 +34,5 @@ final class MessageCreatedEvent extends BaseEvent
     public function getUserLocale(): ?string
     {
         return $this->update->getUserLocale();
-    }
-
-    /**
-     * @return bool `true`, если сообщение содержит контакт.
-     */
-    public function isContact(): bool
-    {
-        return $this->getContactAttachment() !== null;
-    }
-
-    /**
-     * Проверяет, содержит ли сообщение реальные контактные данные отправителя.
-     *
-     * Позволяет проверить, что пользователь поделился номером телефона, привязанным к его профилю в МАКС.
-     *
-     * Если проверка прошла успешно, Вы можете получить номер телефона следующим способом:
-     * ```
-     * $contact = $event->getContactAttachment();
-     * if ($contact !== null && $event->isSelfContact()) {
-     *     $phones = $contact->getPayload()->getPhones();
-     * }
-     * ```
-     *
-     * @return bool `true`, если контакт содержит номер телефона отправителя, привязанный к его профилю в МАКС.
-     */
-    public function isSelfContact(): bool
-    {
-        $contact = $this->getContactAttachment();
-
-        return $contact !== null && $this->apiClient->validateContactAttachmentHash($contact->getPayload());
     }
 }

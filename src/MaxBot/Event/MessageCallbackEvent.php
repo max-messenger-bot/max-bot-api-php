@@ -84,4 +84,12 @@ final class MessageCallbackEvent extends BaseEvent
     {
         return $this->update->getUserLocale();
     }
+
+    /**
+     * @return false Для события нажатия кнопки метод всегда возвращает `false`.
+     */
+    public function isSelfContact(): false
+    {
+        return false;
+    }
 }

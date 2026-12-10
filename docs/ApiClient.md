@@ -1103,14 +1103,27 @@ HTTP-клиент для прямых запросов к Max Messenger API. Д�
 
 ## Вспомогательные методы
 
+### getSignValidator
+
+Возвращает `MaxSignValidator` с текущим токеном клиента.
+
+- `validateAppData()` проверяет подпись и срок действия данных запуска мини-приложения.
+- `validateAppDataFromUrl()` проверяет `WebAppData` во фрагменте URL.
+- `validateContactAttachmentHash()` проверяет подпись прикреплённого контакта по значениям `vcf_info` и `hash`.
+- `validatePhoneNumber()` проверяет подпись номера телефона из `window.WebApp.requestContact()` и срок её действия.
+
+[Валидация данных и примеры вызовов](DataValidation.md)
+
 ### validateContactAttachmentHash
+
+> **Устарел.** Используйте `getSignValidator()->validateContactAttachmentHash()`.
 
 Проверяет соответствие хеша и значения vcfInfo. Позволяет проверить, что пользователь поделился номером телефона,
 привязанным к его профилю в МАКС.
 
 Метод принимает подпись в hex или base64 (включая URL-safe вариант, с padding и без).
 При проверке учитываются исходные, экранированные и нормализованные переносы строк в `vcf_info`.
-Отсутствующая или неверная подпись возвращает `false`.
+Отсутствующая или неверная подпись, а также отсутствующий токен доступа возвращают `false`.
 
 Если проверка прошла успешно, Вы можете получить номер телефона следующим способом:
 
@@ -1126,4 +1139,4 @@ $phones = $payload->getPhones();
 
 **Возвращает:** `bool` — `true` если хеш соответствует, `false` в противном случае.
 
-**См. также:** `MessageCreatedEvent::isSelfContact`
+**См. также:** `MessageEventTrait::isSelfContact`

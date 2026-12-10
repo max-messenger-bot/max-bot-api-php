@@ -76,18 +76,35 @@ final class MessageCallbackEventTest extends Unit
         self::assertSame('ru-RU', $this->createEvent(userLocale: 'ru-RU')->getUserLocale());
     }
 
+    public function testIsSelfContactReturnsFalseForSignedContact(): void
+    {
+        $event = $this->createEvent(attachments: [[
+            'type' => 'contact',
+            'payload' => [
+                'vcf_info' => "BEGIN:VCARD\nTEL:79990000000\nEND:VCARD\n",
+                'hash' => 'fc833a3d5f818adde2e77e10b6c7cd42a08a3eaa171fb95f614f733060083aca',
+            ],
+        ]]);
+
+        self::assertTrue($event->isContact());
+        self::assertFalse($event->isSelfContact());
+    }
+
     public function testNoUserLocale(): void
     {
         self::assertNull($this->createEvent()->getUserLocale());
     }
 
-    private function createEvent(?string $userLocale = null): MessageCallbackEvent
+    /**
+     * @param list<array<string, mixed>> $attachments
+     */
+    private function createEvent(?string $userLocale = null, array $attachments = []): MessageCallbackEvent
     {
         $message = [
             'sender' => ['user_id' => 300, 'first_name' => 'Бот', 'is_bot' => true],
             'recipient' => ['chat_id' => 100, 'chat_type' => 'dialog', 'user_id' => 200],
             'timestamp' => 1_700_000_000_000,
-            'body' => ['mid' => 'mid.1', 'seq' => 1, 'text' => 'Привет'],
+            'body' => ['mid' => 'mid.1', 'seq' => 1, 'text' => 'Привет', 'attachments' => $attachments],
         ];
 
         $callback = [

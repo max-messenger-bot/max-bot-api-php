@@ -1,5 +1,28 @@
 # История изменений
 
+## 1.2.0
+
+- Добавлен интерфейс `MaxMessenger\Bot\Contract\BotConfiguratorInterface` для настройки бота кодом.
+  `MaxBot::registerHandlers()` передаёт бота в `configure()` объекта, реализующего этот интерфейс.
+- Добавлен публичный метод `MaxBot::registerHandlersByAttributes()` для явной регистрации обработчиков по атрибутам.
+- Добавлены атрибуты `#[OnContact]` для новых и отредактированных сообщений с прикреплённым контактом
+  и `#[OnSelfContact]` для новых сообщений с подтверждённым собственным контактом отправителя.
+- Добавлен атрибут `#[RegisterAfter]` для задания порядка регистрации методов обработчиков одного объекта.
+- Методы `getContactAttachment()`, `isContact()` и `isSelfContact()` перенесены из класса `MessageCreatedEvent`
+  в трейт `MessageEventTrait`.
+- `getContactAttachment()` теперь находит контакт в сообщениях с несколькими вложениями.
+- В `ContactAttachmentPayload::getPhones()` добавлен параметр `full` для сохранения форматирования и добавочных
+  частей номера. По умолчанию метод берёт часть значения `TEL` до первой точки с запятой и убирает форматирование.
+- Добавлен `MaxSignValidator` для проверки подписей без создания API-клиента.
+- Добавлен метод `MaxApiClient::getSignValidator()`.
+- Метод `MaxApiClient::validateContactAttachmentHash()` помечен как устаревший. Используйте
+  `MaxApiClient::getSignValidator()` и `MaxSignValidator::validateContactAttachmentHash()`.
+- Исправлена обработка отсутствующего токена при проверке контакта с `hash` и `vcf_info`.
+  `MessageCreatedEvent::isSelfContact()` теперь выбрасывает `AccessTokenException`.
+- Ошибочно убранное поле `user` в `BotRemovedFromChatUpdate` снова обязательное. С `getUser()` модели и события,
+  а также с `getUserId()` события сняты пометки об устаревании. Эти методы возвращают `User` и `int` соответственно.
+- В `BotRemovedFromChatEvent` восстановлен метод `sendMessageToUser()`.
+
 ## 1.1.2
 
 - В связи с тем, что с 10.12.2026 MAX перестанет передавать поле `user` в событиях `bot_added` и `bot_removed`,

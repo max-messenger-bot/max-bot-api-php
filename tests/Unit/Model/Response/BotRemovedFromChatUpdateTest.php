@@ -15,14 +15,27 @@ final class BotRemovedFromChatUpdateTest extends Unit
         $update = $this->createUpdate(isChannel: false);
 
         self::assertSame(100, $update->getChatId());
+        self::assertSame(200, $update->getUser()->getUserId());
         self::assertFalse($update->isChannel());
         self::assertTrue($update->isValid());
-        self::assertSame(['chat_id', 'is_channel'], $update->getRequiredProperties());
+        self::assertSame(['chat_id', 'user', 'is_channel'], $update->getRequiredProperties());
     }
 
     public function testIsChannel(): void
     {
         self::assertTrue($this->createUpdate(isChannel: true)->isChannel());
+    }
+
+    public function testIsInvalidWithoutUser(): void
+    {
+        $update = Update::newFromData([
+            'update_type' => 'bot_removed',
+            'timestamp' => 1_700_000_000_000,
+            'chat_id' => 100,
+            'is_channel' => false,
+        ]);
+
+        self::assertFalse($update->isValid());
     }
 
     private function createUpdate(bool $isChannel): BotRemovedFromChatUpdate
@@ -31,6 +44,7 @@ final class BotRemovedFromChatUpdateTest extends Unit
             'update_type' => 'bot_removed',
             'timestamp' => 1_700_000_000_000,
             'chat_id' => 100,
+            'user' => ['user_id' => 200, 'first_name' => 'User', 'is_bot' => false],
             'is_channel' => $isChannel,
         ]);
         self::assertInstanceOf(BotRemovedFromChatUpdate::class, $update);

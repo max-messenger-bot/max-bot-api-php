@@ -143,9 +143,10 @@ final class InlineKeyboardAttachmentRequestPayload extends BaseRequestModel
      * Добавить кнопку запуска мини-приложения.
      *
      * @param non-empty-string $text Видимый текст кнопки (maxLength: 128).
-     * @param non-empty-string $webApp Публичное имя (username) бота,
-     *     чьё мини-приложение надо запустить.
+     * @param non-empty-string $webApp Публичное имя (username) бота, чьё мини-приложение надо запустить.
+     *     Должно быть непустым даже при указанном `$contactId`.
      * @param int|null $contactId Идентификатор бота, чьё мини-приложение надо запустить.
+     *     Если он указан, MAX выбирает бота по нему и игнорирует значение `web_app`.
      * @param non-empty-string|null $payload Параметр запуска, который будет передан в `initData` мини-приложения
      *     (maxLength: 512, pattern: '^[\w-]*$').
      * @return $this

@@ -423,27 +423,44 @@ $bot->onMessageCreated(function (MessageCreatedEvent $event): void {
 });
 ```
 
-### Обработка контакта пользователя
+### Обработка контакта от пользователя
+
+`isContact()` проверяет, прикреплён ли к сообщению контакт. Если его нет, `$event->continue()` передаёт
+сообщение следующим обработчикам.
+
+```php
+use MaxMessenger\Bot\MaxBot\Event\MessageCreatedEvent;
+use MaxMessenger\Bot\Model\Response\ContactAttachment;
+
+$bot->onMessageCreated(function (MessageCreatedEvent $event): void {
+    if (!$event->isContact()) {
+        $event->continue();
+    }
+
+    /** @var ContactAttachment $contact */
+    $contact = $event->getContactAttachment();
+    $phones = $contact->getPayload()->getPhones();
+    $event->reply($phones === null ? 'Контакт получен без номера телефона.' : 'Контакт получен.');
+});
+```
+
+> Собственный контакт пользователя тоже попадает под это условие.
+
+### Обработка собственного контакта пользователя
+
+`isSelfContact()` проверяет, что пользователь поделился номером телефона, привязанным к его профилю в МАКС.
+`prepend: true` ставит эту проверку перед общим обработчиком контакта из предыдущего примера.
 
 ```php
 use MaxMessenger\Bot\MaxBot\Event\MessageCreatedEvent;
 
 $bot->onMessageCreated(function (MessageCreatedEvent $event): void {
-    $contact = $event->getContactAttachment();
-
-    if ($contact === null || !$event->isSelfContact()) {
+    if (!$event->isSelfContact()) {
         $event->continue();
     }
 
-    // Пользователь поделился своим реальным номером
-    $phones = $contact->getPayload()->getPhones();
-    if ($phones !== null && count($phones) === 1) {
-        // Обрабатываем номер телефона
-        $phone = reset($phones);
-    } else {
-        // Номеров нет, либо их несколько = ошибка в логике?
-    }
-});
+    $event->reply('Ваш контакт подтверждён.');
+}, prepend: true);
 ```
 
 ## Полный пример бота

@@ -172,7 +172,7 @@ do {
         $link = $event->getMessage()->getLink();
 
         return $link?->getType() === MessageLinkType::Forward
-            && $link?->getChatId() !== null
+            && $link->getChatId() !== null
             && $event->getMessage()->getSender()?->isBot() === false;
     }, userId: null);
     Max::identifyTestUser($forward);

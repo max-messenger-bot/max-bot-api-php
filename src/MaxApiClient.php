@@ -7,6 +7,8 @@ namespace MaxMessenger\Bot;
 use Closure;
 use MaxMessenger\Bot\Contract\MaxApiConfigInterface;
 use MaxMessenger\Bot\Contract\MaxHttpClientInterface;
+use MaxMessenger\Bot\Exception\AccessTokenException;
+use MaxMessenger\Bot\Exception\MaxSignValidator\MaxSignValidatorException;
 use MaxMessenger\Bot\Exception\ModifyMembersError;
 use MaxMessenger\Bot\Exception\RequiredArgumentsException;
 use MaxMessenger\Bot\Exception\SimpleQueryError;
@@ -17,7 +19,6 @@ use MaxMessenger\Bot\HttpClient\Exception\HttpResponse\Http\NotFoundException;
 use MaxMessenger\Bot\HttpClient\Exception\HttpResponse\Http\UnprocessableEntityException;
 use MaxMessenger\Bot\HttpClient\Exception\TemporaryExceptionInterface;
 use MaxMessenger\Bot\HttpClient\MaxHttpClient;
-use MaxMessenger\Bot\MaxBot\Event\MessageCreatedEvent;
 use MaxMessenger\Bot\Model\Enum\ChatAdminPermission;
 use MaxMessenger\Bot\Model\Enum\SenderAction;
 use MaxMessenger\Bot\Model\Enum\UpdateType;
@@ -58,24 +59,17 @@ use MaxMessenger\Bot\Model\Response\Update;
 use MaxMessenger\Bot\Model\Response\UpdateList;
 use MaxMessenger\Bot\Model\Response\UploadEndpoint;
 use MaxMessenger\Bot\Model\Response\VideoAttachmentDetails;
+use MaxMessenger\Bot\Support\MaxSignValidator;
 use SensitiveParameter;
 
 use function array_filter;
 use function array_map;
 use function array_shift;
 use function array_unique;
-use function base64_encode;
-use function bin2hex;
-use function hash_equals;
-use function hash_hmac;
 use function implode;
 use function is_array;
 use function is_string;
 use function rawurlencode;
-use function rtrim;
-use function str_replace;
-use function strtolower;
-use function strtr;
 use function usleep;
 
 /**
@@ -802,6 +796,18 @@ final class MaxApiClient
     }
 
     /**
+     * Создаёт валидатор подписей с токеном доступа API-клиента.
+     *
+     * @throws AccessTokenException Если токен доступа не задан.
+     */
+    public function getSignValidator(): MaxSignValidator
+    {
+        $accessToken = $this->config->getAccessToken()?->getValue() ?? throw new AccessTokenException();
+
+        return new MaxSignValidator($accessToken);
+    }
+
+    /**
      * Получает Webhook-подписки.
      *
      * Возвращает список всех Webhook-подписок данного бота.
@@ -1268,40 +1274,21 @@ final class MaxApiClient
      * ```
      *
      * @param ContactAttachmentPayload $payload Данные контакта с хешем и VCF-информацией для проверки.
-     * @return bool `true`, если подпись совпадает; `false`, если она не совпадает или данных для проверки недостаточно.
-     * @see MessageCreatedEvent::isSelfContact()
+     * @return bool `true`, если подпись совпадает; `false`, если она не совпадает, данных для проверки недостаточно
+     *     или токен доступа не задан.
+     * @deprecated Используйте `getSignValidator()->validateContactAttachmentHash()`.
      */
     public function validateContactAttachmentHash(ContactAttachmentPayload $payload): bool
     {
-        $hash = $payload->getHash();
-        $vcfInfo = $payload->getVcfInfo();
-        $accessToken = $this->config->getAccessToken()?->getValue();
-
-        /** @psalm-suppress RiskyTruthyFalsyComparison */
-        if (!$hash || !$vcfInfo || !$accessToken) {
+        try {
+            $this
+                ->getSignValidator()
+                ->validateContactAttachmentHash($payload->getVcfInfo() ?? '', $payload->getHash() ?? '');
+        } catch (AccessTokenException|MaxSignValidatorException) {
             return false;
         }
 
-        $decodedVcf = str_replace(['\\r\\n', '\\n', '\\r'], ["\r\n", "\n", "\r"], $vcfInfo);
-        $normalizedVcf = str_replace(["\r\n", "\r"], "\n", $decodedVcf);
-
-        foreach (array_unique([$vcfInfo, $decodedVcf, $normalizedVcf]) as $candidate) {
-            $signature = hash_hmac('sha256', $candidate, $accessToken, true);
-            $base64 = base64_encode($signature);
-            $base64Url = strtr($base64, '+/', '-_');
-
-            if (hash_equals(bin2hex($signature), strtolower($hash))) {
-                return true;
-            }
-
-            foreach ([$base64, rtrim($base64, '='), $base64Url, rtrim($base64Url, '=')] as $encoded) {
-                if (hash_equals($encoded, $hash)) {
-                    return true;
-                }
-            }
-        }
-
-        return false;
+        return true;
     }
 
     /**

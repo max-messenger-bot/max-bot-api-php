@@ -57,8 +57,8 @@
 в пространстве имён `MaxMessenger\Bot\MaxBot\Attribute`: `On`, `OnMessageCreated`, `OnCommand`,
 `OnCallback`, `OnCallbackJson`, `OnPrepare`, `OnException` и остальные.
 
-Передайте готовый объект в `registerHandlers()`, чтобы зарегистрировать его публичные методы,
-отмеченные атрибутами. Унаследованные публичные методы также регистрируются; непубличные методы пропускаются.
+Чтобы зарегистрировать по атрибутам методы объекта без конфигуратора, вам нужно передать его в `registerHandlers()`.
+Регистрируются публичные методы, отмеченные атрибутами, включая унаследованные.
 Один метод может иметь несколько атрибутов, включая повторяющиеся.
 
 ```php
@@ -88,6 +88,57 @@ $bot->registerHandlers($handlers);
 `#[On(UpdateType::MessageCreated)]`, `#[OnCallback('like')]`,
 `#[OnCallbackJson('save')]`. Аргументы и возвращаемое значение метода обрабатываются
 так же, как при регистрации замыкания через соответствующий `on*` метод.
+
+`#[OnContact]` обрабатывает новые и отредактированные сообщения с прикреплённым контактом. Обработчик принимает
+`MessageCreatedEvent|MessageEditedEvent` и регистрируется в очередях `onMessageCreated()` и `onMessageEdited()`.
+`#[OnSelfContact]` обрабатывает новые сообщения с подтверждённым контактом отправителя и передаёт
+`MessageCreatedEvent`.
+Примеры с `onMessageCreated()` приведены в разделе
+[«Обработка контакта от пользователя»](Examples/ProcessingEvents.md#обработка-контакта-от-пользователя).
+
+#### Порядок регистрации обработчиков
+
+`#[OnMessageCreated(prepend: true)]` добавляет обработчик в начало очереди создания сообщений.
+
+Атрибут `#[RegisterAfter('имяМетода')]` регистрирует указанный обработчик перед текущим. Укажите имя публичного метода
+того же объекта. На указанном методе должен быть хотя бы один атрибут обработчика, например `#[OnMessageCreated]`.
+Если сначала нужно зарегистрировать несколько методов, вы можете указать несколько атрибутов `#[RegisterAfter]`.
+
+В этом примере обработчик подтверждённого контакта регистрируется раньше общего обработчика контактов.
+
+```php
+use MaxMessenger\Bot\MaxBot\Attribute\OnContact;
+use MaxMessenger\Bot\MaxBot\Attribute\OnSelfContact;
+use MaxMessenger\Bot\MaxBot\Attribute\RegisterAfter;
+use MaxMessenger\Bot\MaxBot\Event\MessageCreatedEvent;
+use MaxMessenger\Bot\MaxBot\Event\MessageEditedEvent;
+
+$handlers = new class {
+    #[OnContact]
+    #[RegisterAfter('handleSelfContact')]
+    public function handleContact(MessageCreatedEvent|MessageEditedEvent $event): void
+    {
+        $event->reply('Контакт получен.');
+    }
+
+    #[OnSelfContact]
+    public function handleSelfContact(MessageCreatedEvent $event): void
+    {
+        $event->reply('Ваш контакт подтверждён.');
+    }
+};
+
+$bot->registerHandlers($handlers);
+```
+
+Если бот обнаружит ошибку в зависимостях, он остановит регистрацию. Уже добавленные обработчики останутся.
+
+### Конфигуратор бота
+
+Для настройки бота кодом вы можете реализовать интерфейс `MaxMessenger\Bot\Contract\BotConfiguratorInterface`.
+Если передать такой объект в `registerHandlers()`, бот вызовет его метод `configure(MaxBot $bot): void`.
+Чтобы внутри `configure()` зарегистрировать по атрибутам методы самого конфигуратора, вам нужно вызвать
+`$bot->registerHandlersByAttributes($this)`.
 
 ### on — обработчик типа обновления
 
@@ -131,8 +182,7 @@ $bot->onMessageCallback(function (MessageCallbackEvent $event): void {
 ```
 
 У `onMessageCreated()` параметр `prepend: true` добавляет обработчик в начало очереди создания сообщений.
-По умолчанию обработчик добавляется в конец. Для регистрации через атрибут используйте
-`#[OnMessageCreated(prepend: true)]`.
+По умолчанию обработчик добавляется в конец.
 
 Доступные методы: `onMessageCreated`, `onMessageEdited`, `onMessageRemoved`, `onMessageCallback`,
 `onCommentCreated`, `onCommentEdited`, `onCommentRemoved`, `onBotStarted`, `onBotStopped`, `onBotAddedToChat`,
@@ -391,9 +441,9 @@ $bot->onException(function (Throwable $exception, BaseEvent $event): bool {
 
 Если у события нет пользователя, метод выбросит `UserMissingException`.
 
-**Используют:** `BotAdminPermissionsChangedEvent`, `BotStartedEvent`, `ChatTitleChangedEvent`,
-`CommentCreatedEvent`, `CommentEditedEvent`, `CommentRemovedEvent`, `DialogClearedEvent`, `DialogMutedEvent`,
-`DialogUnmutedEvent`, `MessageCallbackEvent`, `MessageCreatedEvent`, `MessageEditedEvent`,
+**Используют:** `BotAdminPermissionsChangedEvent`, `BotRemovedFromChatEvent`, `BotStartedEvent`,
+`ChatTitleChangedEvent`, `CommentCreatedEvent`, `CommentEditedEvent`, `CommentRemovedEvent`, `DialogClearedEvent`,
+`DialogMutedEvent`, `DialogUnmutedEvent`, `MessageCallbackEvent`, `MessageCreatedEvent`, `MessageEditedEvent`,
 `MessageRemovedEvent`, `UserAddedToChatEvent`, `UserRemovedFromChatEvent`.
 
 ### MessageEventTrait (трейд сообщения)
@@ -401,28 +451,47 @@ $bot->onException(function (Throwable $exception, BaseEvent $event): bool {
 Этот трейд используют события, связанные с сообщениями.
 Предоставляет методы:
 
-| Метод                                                                             | Возвращает          | Описание                                                         |
-|-----------------------------------------------------------------------------------|---------------------|------------------------------------------------------------------|
-| `deleteMessage()`                                                                 | `void`              | Удалить сообщение                                                |
-| `forwardToChat($chatId)`                                                          | `SendMessageResult` | Переслать сообщение в указанный чат                              |
-| `forwardToUser($userId)`                                                          | `SendMessageResult` | Переслать сообщение в диалог с пользователем                     |
-| `getChatId()`                                                                     | `int`               | ID диалога, чата или канала, где было отправлено сообщение       |
-| `getMessage()`                                                                    | `Message`           | Объект сообщения                                                 |
-| `getUser()`                                                                       | `User\|null`        | Отправитель сообщения (может быть `null`)                        |
-| `getUserId()`                                                                     | `int\|null`         | ID отправителя сообщения (может быть `null`)                     |
-| `isChannel()`                                                                     | `bool`              | `true`, если сообщение из канала                                 |
-| `isChat()`                                                                        | `bool`              | `true`, если сообщение из группы                                 |
-| `isDialog()`                                                                      | `bool`              | `true`, если сообщение из диалога                                |
-| `isUnsupported()`                                                                 | `bool`              | `true`, если тип чата сообщения неизвестен                       |
-| `reply($message, $asReply = false, $disableLinkPreview = false)`                  | `SendMessageResult` | Ответить в чате сообщения                                        |
-| `replyToUser($message, $forwardOrigMessage = false, $disableLinkPreview = false)` | `SendMessageResult` | Ответить пользователю в диалоге                                  |
-| `requireUser()`                                                                   | `User`              | Отправитель сообщения, `SenderUnknownException` вместо `null`    |
-| `requireUserId()`                                                                 | `int`               | ID отправителя сообщения, `SenderUnknownException` вместо `null` |
+| Метод                                                                             | Возвращает                | Описание                                                                      |
+|-----------------------------------------------------------------------------------|---------------------------|-------------------------------------------------------------------------------|
+| `deleteMessage()`                                                                 | `void`                    | Удалить сообщение                                                             |
+| `forwardToChat($chatId)`                                                          | `SendMessageResult`       | Переслать сообщение в указанный чат                                           |
+| `forwardToUser($userId)`                                                          | `SendMessageResult`       | Переслать сообщение в диалог с пользователем                                  |
+| `getChatId()`                                                                     | `int`                     | ID диалога, чата или канала, где было отправлено сообщение                    |
+| `getContactAttachment()`                                                          | `ContactAttachment\|null` | Первое вложение с контактом или `null`, если контактов нет                    |
+| `getMessage()`                                                                    | `Message`                 | Объект сообщения                                                              |
+| `getUser()`                                                                       | `User\|null`              | Отправитель сообщения (может быть `null`)                                     |
+| `getUserId()`                                                                     | `int\|null`               | ID отправителя сообщения (может быть `null`)                                  |
+| `isChannel()`                                                                     | `bool`                    | `true`, если сообщение из канала                                              |
+| `isChat()`                                                                        | `bool`                    | `true`, если сообщение из группы                                              |
+| `isContact()`                                                                     | `bool`                    | `true`, если среди вложений есть контакт                                      |
+| `isDialog()`                                                                      | `bool`                    | `true`, если сообщение из диалога                                             |
+| `isSelfContact()`                                                                 | `bool`                    | `true`, если контакт содержит номер, привязанный к профилю отправителя в МАКС |
+| `isUnsupported()`                                                                 | `bool`                    | `true`, если тип чата сообщения неизвестен                                    |
+| `reply($message, $asReply = false, $disableLinkPreview = false)`                  | `SendMessageResult`       | Ответить в чате сообщения                                                     |
+| `replyToUser($message, $forwardOrigMessage = false, $disableLinkPreview = false)` | `SendMessageResult`       | Ответить пользователю в диалоге                                               |
+| `requireUser()`                                                                   | `User`                    | Отправитель сообщения, `SenderUnknownException` вместо `null`                 |
+| `requireUserId()`                                                                 | `int`                     | ID отправителя сообщения, `SenderUnknownException` вместо `null`              |
 
 Дополнительно включает `SendMessageToChatTrait` и `SendMessageToUserTrait` — их методы `sendMessageToChat()`,
 `sendActionToChat()` и `sendMessageToUser()` доступны во всех событиях, использующих этот трейд.
 
 **Используют:** `MessageCallbackEvent`, `MessageCreatedEvent`, `MessageEditedEvent`.
+
+#### Работа с контактами
+
+Методы `getContactAttachment()` и `isContact()` проверяют вложения сообщения из `getMessage()`.
+Для `MessageCallbackEvent` это сообщение с нажатой кнопкой, а `isSelfContact()` всегда возвращает `false`.
+
+Для обработки новых и отредактированных сообщений с контактом вы можете использовать `#[OnContact]`.
+Для обработки новых сообщений с подтверждённым контактом отправителя вы можете использовать `#[OnSelfContact]`.
+
+В обработчиках `MessageCreatedEvent` и `MessageEditedEvent` вы можете подтвердить контакт отправителя с помощью
+`$event->isSelfContact()`. Если `isContact()` или `isSelfContact()` возвращает `true`,
+`getContactAttachment()` вернёт объект контакта.
+
+- [Пример обработки контакта](Examples/ProcessingEvents.md#обработка-контакта-от-пользователя)
+- [Пример обработки собственного контакта](Examples/ProcessingEvents.md#обработка-собственного-контакта-пользователя)
+- [Пример получения номеров телефона](DataValidation.md#контакт-в-сообщении)
 
 ### CommentEventTrait (трейд комментария)
 
@@ -452,27 +521,12 @@ $bot->onException(function (Throwable $exception, BaseEvent $event): bool {
 
 ### MessageCreatedEvent
 
-| Метод                    | Возвращает                | Описание                                                                             |
-|--------------------------|---------------------------|--------------------------------------------------------------------------------------|
-| `getContactAttachment()` | `ContactAttachment\|null` | Контакт, если он является единственным вложением сообщения                           |
-| `getMessage()`           | `Message`                 | Новое созданное сообщение                                                            |
-| `getUserLocale()`        | `string\|null`            | Язык пользователя (IETF BCP 47), только в диалогах                                   |
-| `isContact()`            | `bool`                    | `true`, если единственное вложение сообщения — контакт                               |
-| `isSelfContact()`        | `bool`                    | Проверяет, что пользователь поделился контактом с номером, привязанным к его профилю |
+| Метод             | Возвращает     | Описание                                           |
+|-------------------|----------------|----------------------------------------------------|
+| `getMessage()`    | `Message`      | Новое созданное сообщение                          |
+| `getUserLocale()` | `string\|null` | Язык пользователя (IETF BCP 47), только в диалогах |
 
 **Трейды:** `MessageEventTrait` (включает `SendMessageToChatTrait` и `SendMessageToUserTrait`)
-
-#### Работа с контактами
-
-В `MessageCreatedEvent` метод `isContact()` показывает, содержит ли сообщение контакт.
-Метод `getContactAttachment()` возвращает `ContactAttachment` или `null`, если контакта нет.
-Оба метода распознают контакт, когда он является единственным вложением сообщения.
-
-Чтобы проверить, что пользователь прислал номер, привязанный к его профилю МАКС, вызовите `isSelfContact()`.
-Метод проверяет подпись контакта; наличие контакта само по себе не подтверждает принадлежность номера отправителю.
-Номера из контакта доступны через `$event->getContactAttachment()->getPayload()->getPhones()` после проверки,
-что `getContactAttachment()` вернул объект.
-См. [пример обработки контакта](Examples/ProcessingEvents.md#обработка-контакта-пользователя).
 
 ### MessageEditedEvent
 
@@ -542,6 +596,7 @@ $bot->onException(function (Throwable $exception, BaseEvent $event): bool {
 | `isChannel()`                                                                     | `bool`              | `true`, если сообщение из канала             |
 | `isChat()`                                                                        | `bool`              | `true`, если сообщение из группы             |
 | `isDialog()`                                                                      | `bool`              | `true`, если сообщение из диалога            |
+| `isSelfContact()`                                                                 | `false`             | Всегда возвращает `false`                    |
 | `reply($message, $asReply = false, $disableLinkPreview = false)`                  | `SendMessageResult` | Ответить в чате сообщения                    |
 | `replyToUser($message, $forwardOrigMessage = false, $disableLinkPreview = false)` | `SendMessageResult` | Ответить пользователю в диалоге              |
 
@@ -579,18 +634,18 @@ $bot->onException(function (Throwable $exception, BaseEvent $event): bool {
 
 **Трейды:** `SendMessageToChatTrait`
 
-> С 10.12.2026 MAX перестанет передавать в `bot_added` данные пользователя добавившего бота.
+> MAX анонсировал удаление поля `user` из события `bot_added` с 10.12.2026.
 
 ### BotRemovedFromChatEvent
 
-| Метод         | Возвращает   | Описание                                                |
-|---------------|--------------|---------------------------------------------------------|
-| `getChatId()` | `int`        | ID чата, откуда удалён бот                              |
-| `getUser()`   | `User\|null` | Устарел. Пользователь, удаливший бота, если передан     |
-| `getUserId()` | `int\|null`  | Устарел. ID пользователя, удалившего бота, если передан |
-| `isChannel()` | `bool`       | `true`, если бот удалён из канала                       |
+| Метод         | Возвращает | Описание                          |
+|---------------|------------|-----------------------------------|
+| `getChatId()` | `int`      | ID чата, откуда удалён бот        |
+| `getUser()`   | `User`     | Пользователь, удаливший бота      |
+| `getUserId()` | `int`      | ID пользователя, удалившего бота  |
+| `isChannel()` | `bool`     | `true`, если бот удалён из канала |
 
-> С 10.12.2026 MAX перестанет передавать в `bot_removed` данные пользователя удалившего бота.
+**Трейды:** `SendMessageToUserTrait`
 
 ### BotAdminPermissionsChangedEvent
 

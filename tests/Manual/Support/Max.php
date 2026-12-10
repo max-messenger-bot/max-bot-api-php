@@ -750,13 +750,13 @@ final class Max
 
         Console::text(
             "Отправленное сообщение (формат: %s):\n%s",
-            $message->getFormat()?->value ?? 'обычный текст',
+            $message->getFormat()->value ?? 'обычный текст',
             $message->getText() ?? '',
         );
         Console::diff($expected, $actual);
 
         ManualTestReport::fail(
-            sprintf('Отправка сообщения (%s)', $message->getFormat()?->value ?? 'обычный текст'),
+            sprintf('Отправка сообщения (%s)', $message->getFormat()->value ?? 'обычный текст'),
             'Ответ не совпал с ожидаемым. Различия выведены в консоль.',
             notifyUser: true,
         );

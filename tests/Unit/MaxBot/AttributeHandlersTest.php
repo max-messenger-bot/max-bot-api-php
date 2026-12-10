@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace MaxMessenger\Bot\Tests\Unit\MaxBot;
 
 use Codeception\Test\Unit;
+use MaxMessenger\Bot\Contract\BotConfiguratorInterface;
+use MaxMessenger\Bot\Exception\MaxBot\HandlerConfigurationException;
 use MaxMessenger\Bot\MaxBot;
 use MaxMessenger\Bot\MaxBot\Attribute\On;
 use MaxMessenger\Bot\MaxBot\Attribute\OnBotAddedToChat;
@@ -20,6 +22,7 @@ use MaxMessenger\Bot\MaxBot\Attribute\OnCommands;
 use MaxMessenger\Bot\MaxBot\Attribute\OnCommentCreated;
 use MaxMessenger\Bot\MaxBot\Attribute\OnCommentEdited;
 use MaxMessenger\Bot\MaxBot\Attribute\OnCommentRemoved;
+use MaxMessenger\Bot\MaxBot\Attribute\OnContact;
 use MaxMessenger\Bot\MaxBot\Attribute\OnDialogCleared;
 use MaxMessenger\Bot\MaxBot\Attribute\OnDialogMuted;
 use MaxMessenger\Bot\MaxBot\Attribute\OnDialogRemoved;
@@ -32,12 +35,15 @@ use MaxMessenger\Bot\MaxBot\Attribute\OnMessageCreated;
 use MaxMessenger\Bot\MaxBot\Attribute\OnMessageEdited;
 use MaxMessenger\Bot\MaxBot\Attribute\OnMessageRemoved;
 use MaxMessenger\Bot\MaxBot\Attribute\OnPrepare;
+use MaxMessenger\Bot\MaxBot\Attribute\OnSelfContact;
 use MaxMessenger\Bot\MaxBot\Attribute\OnUnknown;
 use MaxMessenger\Bot\MaxBot\Attribute\OnUserAddedToChat;
 use MaxMessenger\Bot\MaxBot\Attribute\OnUserRemovedFromChat;
+use MaxMessenger\Bot\MaxBot\Attribute\RegisterAfter;
 use MaxMessenger\Bot\MaxBot\Event\BaseEvent;
 use MaxMessenger\Bot\MaxBot\Event\MessageCallbackEvent;
 use MaxMessenger\Bot\MaxBot\Event\MessageCreatedEvent;
+use MaxMessenger\Bot\MaxBot\Event\MessageEditedEvent;
 use MaxMessenger\Bot\MaxBot\HandlerListType;
 use MaxMessenger\Bot\Model\Enum\UpdateType;
 use MaxMessenger\Bot\Model\Response\Update;
@@ -124,6 +130,106 @@ final class AttributeHandlersTest extends Unit
             ['like', null],
             ['save', ['cmd' => 'save', 'id' => 5]],
         ], $handlers->calls);
+    }
+
+    public function testConfiguratorControlsAttributeRegistration(): void
+    {
+        foreach ([false, true] as $registerAttributes) {
+            $handlers = new class ($registerAttributes) implements BotConfiguratorInterface {
+                /**
+                 * @var list<string> Вызовы обработчиков.
+                 */
+                public array $calls = [];
+
+                public function __construct(private readonly bool $registerAttributes) {}
+
+                public function configure(MaxBot $bot): void
+                {
+                    $this->calls[] = 'configure';
+                    $bot->onMessageCreated(function (): bool {
+                        $this->calls[] = 'manual';
+
+                        return false;
+                    });
+
+                    if ($this->registerAttributes) {
+                        $bot->registerHandlersByAttributes($this);
+                    }
+                }
+
+                #[OnMessageCreated]
+                public function message(): void
+                {
+                    $this->calls[] = 'attribute';
+                }
+            };
+            $bot = new MaxBot('test-token');
+
+            self::assertSame($bot, $bot->registerHandlers($handlers));
+            self::assertSame($registerAttributes, $bot->handleUpdate($this->messageUpdate('test')));
+            self::assertSame(
+                $registerAttributes ? ['configure', 'manual', 'attribute'] : ['configure', 'manual'],
+                $handlers->calls,
+            );
+        }
+    }
+
+    public function testContactAttributes(): void
+    {
+        $handlers = new class {
+            /**
+             * @var list<string> Вызовы обработчиков.
+             */
+            public array $calls = [];
+
+            #[OnSelfContact]
+            public function selfContact(MessageCreatedEvent $event): void
+            {
+                $this->calls[] = 'self-contact';
+                $event->markAsUnhandled();
+            }
+
+            #[OnContact]
+            public function contact(MessageCreatedEvent|MessageEditedEvent $event): void
+            {
+                $this->calls[] = $event instanceof MessageCreatedEvent ? 'contact' : 'edited-contact';
+            }
+        };
+        $bot = (new MaxBot('test-token'))->registerHandlers($handlers);
+
+        self::assertFalse($bot->handleUpdate($this->messageUpdate('test')));
+        self::assertSame([], $handlers->calls);
+
+        $vcf = "BEGIN:VCARD\nTEL:79990000000\nEND:VCARD\n";
+        $validHash = 'fc833a3d5f818adde2e77e10b6c7cd42a08a3eaa171fb95f614f733060083aca';
+        foreach (['invalid', $validHash] as $hash) {
+            self::assertTrue($bot->handleUpdate($this->messageUpdate('test', [
+                ['type' => 'contact', 'payload' => ['vcf_info' => $vcf, 'hash' => $hash]],
+            ])));
+        }
+
+        self::assertFalse($bot->handleUpdate($this->messageUpdate('edited', type: UpdateType::MessageEdited)));
+        self::assertTrue($bot->handleUpdate($this->messageUpdate('edited', [
+            ['type' => 'contact', 'payload' => ['vcf_info' => $vcf, 'hash' => $validHash]],
+        ], UpdateType::MessageEdited)));
+        self::assertSame(['contact', 'self-contact', 'contact', 'edited-contact'], $handlers->calls);
+    }
+
+    public function testEmptyRegistrationDependencyIsRejected(): void
+    {
+        $handlers = new class {
+            /**
+             * @psalm-suppress InvalidArgument, UnusedPsalmSuppress Проверяется намеренно некорректный атрибут.
+             */
+            #[OnMessageCreated]
+            #[RegisterAfter('')]
+            public function dependent(): void {}
+        };
+
+        $this->expectException(HandlerConfigurationException::class);
+        $this->expectExceptionMessage('RegisterAfter on dependent() requires a non-empty method name.');
+
+        (new MaxBot('test-token'))->registerHandlersByAttributes($handlers);
     }
 
     /**
@@ -255,6 +361,32 @@ final class AttributeHandlersTest extends Unit
         }));
     }
 
+    public function testMissingRegistrationDependencyIsReportedDuringRegistration(): void
+    {
+        $handlers = new class {
+            #[OnMessageCreated]
+            public function independent(): void {}
+
+            #[OnMessageCreated]
+            #[RegisterAfter('missing')]
+            public function dependent(): void {}
+        };
+        $bot = new MaxBot('test-token');
+
+        try {
+            $bot->registerHandlersByAttributes($handlers);
+            self::fail('Expected a missing handler dependency to be reported.');
+        } catch (HandlerConfigurationException $exception) {
+            self::assertSame(
+                'Handler dependent() must be registered after missing()'
+                . ', which is not a public handler method with an attribute.',
+                $exception->getMessage(),
+            );
+        }
+
+        self::assertTrue($bot->handleUpdate($this->messageUpdate('test')));
+    }
+
     public function testPrepareTypedFallbackAndFinalAttributes(): void
     {
         $handlers = new class {
@@ -311,16 +443,170 @@ final class AttributeHandlersTest extends Unit
         ], $handlers->calls);
     }
 
-    private function messageUpdate(string $text): Update
+    public function testRegistrationDependenciesDetermineHandlerOrder(): void
     {
+        $handlers = new class {
+            /**
+             * @var list<string>
+             */
+            public array $calls = [];
+
+            #[OnMessageCreated]
+            #[RegisterAfter('second')]
+            #[RegisterAfter('independent')]
+            public function third(): bool
+            {
+                $this->calls[] = 'third';
+
+                return false;
+            }
+
+            #[OnMessageCreated]
+            #[RegisterAfter('first')]
+            public function second(): bool
+            {
+                $this->calls[] = 'second';
+
+                return false;
+            }
+
+            #[OnMessageCreated]
+            public function first(): bool
+            {
+                $this->calls[] = 'first';
+
+                return false;
+            }
+
+            #[OnMessageCreated]
+            public function independent(): bool
+            {
+                $this->calls[] = 'independent';
+
+                return false;
+            }
+        };
+        $bot = (new MaxBot('test-token'))->registerHandlersByAttributes($handlers);
+
+        self::assertFalse($bot->handleUpdate($this->messageUpdate('test')));
+        self::assertSame(['first', 'second', 'independent', 'third'], $handlers->calls);
+    }
+
+    public function testRegistrationDependencyCycleIsRejected(): void
+    {
+        $handlers = new class {
+            #[OnMessageCreated]
+            #[RegisterAfter('second')]
+            public function first(): void {}
+
+            #[OnMessageCreated]
+            #[RegisterAfter('first')]
+            public function second(): void {}
+        };
+
+        $this->expectException(HandlerConfigurationException::class);
+        $this->expectExceptionMessage('Circular handler registration dependency between second() and first().');
+
+        (new MaxBot('test-token'))->registerHandlersByAttributes($handlers);
+    }
+
+    public function testRegistrationDependencyOnPrivateMethodIsRejected(): void
+    {
+        $handlers = new class {
+            #[OnMessageCreated]
+            #[RegisterAfter('privateHandler')]
+            public function dependent(): void {}
+
+            #[OnMessageCreated]
+            private function privateHandler(): void {}
+        };
+
+        $this->expectException(HandlerConfigurationException::class);
+        $this->expectExceptionMessage('Handler dependent() must be registered after privateHandler()');
+
+        (new MaxBot('test-token'))->registerHandlersByAttributes($handlers);
+    }
+
+    public function testRegistrationDependencyOnProtectedMethodIsRejected(): void
+    {
+        $handlers = new class {
+            #[OnMessageCreated]
+            #[RegisterAfter('protectedHandler')]
+            public function dependent(): void {}
+
+            #[OnMessageCreated]
+            protected function protectedHandler(): void {}
+        };
+
+        $this->expectException(HandlerConfigurationException::class);
+        $this->expectExceptionMessage('Handler dependent() must be registered after protectedHandler()');
+
+        (new MaxBot('test-token'))->registerHandlersByAttributes($handlers);
+    }
+
+    public function testRegistrationDependencyOnUnmarkedMethodIsRejected(): void
+    {
+        $handlers = new class {
+            #[OnMessageCreated]
+            #[RegisterAfter('withoutAttribute')]
+            public function dependent(): void {}
+
+            public function withoutAttribute(): void {}
+        };
+
+        $this->expectException(HandlerConfigurationException::class);
+        $this->expectExceptionMessage('Handler dependent() must be registered after withoutAttribute()');
+
+        (new MaxBot('test-token'))->registerHandlersByAttributes($handlers);
+    }
+
+    public function testRegistrationDependencyWithWrongCaseIsRejected(): void
+    {
+        $handlers = new class {
+            #[OnMessageCreated]
+            public function firstHandler(): void {}
+
+            #[OnMessageCreated]
+            #[RegisterAfter('FirstHandler')]
+            public function dependent(): void {}
+        };
+
+        $this->expectException(HandlerConfigurationException::class);
+        $this->expectExceptionMessage('Handler dependent() must be registered after FirstHandler()');
+
+        (new MaxBot('test-token'))->registerHandlersByAttributes($handlers);
+    }
+
+    public function testSelfRegistrationDependencyIsRejected(): void
+    {
+        $handlers = new class {
+            #[OnMessageCreated]
+            #[RegisterAfter('dependent')]
+            public function dependent(): void {}
+        };
+
+        $this->expectException(HandlerConfigurationException::class);
+        $this->expectExceptionMessage('Circular handler registration dependency between dependent() and dependent().');
+
+        (new MaxBot('test-token'))->registerHandlersByAttributes($handlers);
+    }
+
+    /**
+     * @param list<array{type: string, payload: array<string, mixed>}> $attachments
+     */
+    private function messageUpdate(
+        string $text,
+        array $attachments = [],
+        UpdateType $type = UpdateType::MessageCreated,
+    ): Update {
         return Update::newFromData([
-            'update_type' => 'message_created',
+            'update_type' => $type->value,
             'timestamp' => 1_700_000_000_000,
             'message' => [
                 'sender' => ['user_id' => 200, 'first_name' => 'Иван', 'is_bot' => false],
                 'recipient' => ['chat_id' => 100, 'chat_type' => 'dialog', 'user_id' => 200],
                 'timestamp' => 1_700_000_000_000,
-                'body' => ['mid' => 'mid.1', 'seq' => 1, 'text' => $text],
+                'body' => ['mid' => 'mid.1', 'seq' => 1, 'text' => $text, 'attachments' => $attachments],
             ],
         ]);
     }

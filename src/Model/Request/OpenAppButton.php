@@ -30,7 +30,9 @@ final class OpenAppButton extends Button
     /**
      * @param non-empty-string|null $text Видимый текст кнопки (maxLength: 128).
      * @param non-empty-string|null $webApp Публичное имя (username) бота, чьё мини-приложение надо запустить.
+     *     Поле `web_app` в запросе должно содержать непустую строку даже при указанном `$contactId`.
      * @param int|null $contactId Идентификатор бота, чьё мини-приложение надо запустить.
+     *     Если он указан, MAX выбирает бота по нему и игнорирует значение `web_app`.
      * @param non-empty-string|null $payload Параметр запуска, который будет передан в `initData` мини-приложения
      *     (maxLength: 512, pattern: '^[\w-]*$').
      */
@@ -94,7 +96,9 @@ final class OpenAppButton extends Button
     /**
      * @param non-empty-string $text Видимый текст кнопки (maxLength: 128).
      * @param non-empty-string $webApp Публичное имя (username) бота, чьё мини-приложение надо запустить.
+     *     Должно быть непустым даже при указанном `$contactId`.
      * @param int|null $contactId Идентификатор бота, чьё мини-приложение надо запустить.
+     *     Если он указан, MAX выбирает бота по нему и игнорирует значение `web_app`.
      * @param non-empty-string|null $payload Параметр запуска, который будет передан в `initData` мини-приложения
      *     (maxLength: 512, pattern: '^[\w-]*$').
      */
@@ -110,7 +114,9 @@ final class OpenAppButton extends Button
     /**
      * @param non-empty-string|null $text Видимый текст кнопки (maxLength: 128).
      * @param non-empty-string|null $webApp Публичное имя (username) бота, чьё мини-приложение надо запустить.
+     *     Поле `web_app` в запросе должно содержать непустую строку даже при указанном `$contactId`.
      * @param int|null $contactId Идентификатор бота, чьё мини-приложение надо запустить.
+     *     Если он указан, MAX выбирает бота по нему и игнорирует значение `web_app`.
      * @param non-empty-string|null $payload Параметр запуска, который будет передан в `initData` мини-приложения
      *     (maxLength: 512, pattern: '^[\w-]*$').
      */
@@ -125,6 +131,7 @@ final class OpenAppButton extends Button
 
     /**
      * @param int $contactId Идентификатор бота, чьё мини-приложение надо запустить.
+     *     MAX выбирает бота по этому идентификатору и игнорирует значение `web_app`.
      * @return $this
      */
     public function setContactId(int $contactId): self
@@ -150,6 +157,7 @@ final class OpenAppButton extends Button
 
     /**
      * @param non-empty-string $webApp Публичное имя (username) бота, чьё мини-приложение надо запустить.
+     *     Должно быть непустым даже при заданном `contact_id`.
      * @return $this
      */
     public function setWebApp(string $webApp): self

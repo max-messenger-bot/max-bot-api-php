@@ -5,11 +5,14 @@ declare(strict_types=1);
 namespace MaxMessenger\Bot;
 
 use Closure;
+use MaxMessenger\Bot\Contract\BotConfiguratorInterface;
 use MaxMessenger\Bot\Contract\MaxApiConfigInterface;
 use MaxMessenger\Bot\Exception\MaxBot\Event\EventException;
+use MaxMessenger\Bot\Exception\MaxBot\HandlerConfigurationException;
 use MaxMessenger\Bot\Exception\Validation\MaxLengthException;
 use MaxMessenger\Bot\Exception\Validation\MinLengthException;
 use MaxMessenger\Bot\MaxBot\Attribute\HandlerAttributeInterface;
+use MaxMessenger\Bot\MaxBot\Attribute\RegisterAfter;
 use MaxMessenger\Bot\MaxBot\CallbackHandler;
 use MaxMessenger\Bot\MaxBot\CallbackJsonHandler;
 use MaxMessenger\Bot\MaxBot\CommandHandler;
@@ -34,11 +37,13 @@ use MaxMessenger\Bot\MaxBot\Event\MessageRemovedEvent;
 use MaxMessenger\Bot\MaxBot\Event\UnknownEvent;
 use MaxMessenger\Bot\MaxBot\Event\UserAddedToChatEvent;
 use MaxMessenger\Bot\MaxBot\Event\UserRemovedFromChatEvent;
+use MaxMessenger\Bot\MaxBot\HandlerMethod;
 use MaxMessenger\Bot\MaxBot\MaxBotHelperTrait;
 use MaxMessenger\Bot\Model\Enum\UpdateType;
 use MaxMessenger\Bot\Model\Response\Update;
 use Psr\Http\Message\ServerRequestInterface;
 use ReflectionAttribute;
+use ReflectionMethod;
 use ReflectionObject;
 use SensitiveParameter;
 use SensitiveParameterValue;
@@ -624,22 +629,64 @@ final class MaxBot
     }
 
     /**
-     * Регистрирует публичные методы объекта, отмеченные атрибутами обработчиков, включая унаследованные.
+     * Применяет конфигурацию бота или регистрирует обработчики по атрибутам переданного объекта.
      *
-     * @param object $handlers Объект с методами, отмеченными атрибутами из пространства имён MaxBot\Attribute.
+     * У объекта, реализующего {@see BotConfiguratorInterface}, вызывает `configure()` и передаёт ему текущего бота.
+     * Для остальных объектов вызывает {@see self::registerHandlersByAttributes()}.
+     *
+     * @param object $handlers Объект, задающий конфигурацию бота, обработчики с атрибутами или и то и другое.
      * @return $this
      */
     public function registerHandlers(object $handlers): static
     {
-        foreach ((new ReflectionObject($handlers))->getMethods() as $method) {
-            if (!$method->isPublic()) {
+        if ($handlers instanceof BotConfiguratorInterface) {
+            $handlers->configure($this);
+
+            return $this;
+        }
+
+        return $this->registerHandlersByAttributes($handlers);
+    }
+
+    /**
+     * Регистрирует публичные методы объекта, отмеченные атрибутами обработчиков, включая унаследованные.
+     *
+     * Указанный в `#[RegisterAfter]` метод того же объекта регистрируется раньше текущего метода.
+     * Имя метода указывается с учётом регистра.
+     *
+     * @param object $handlers Объект с методами, отмеченными атрибутами обработчиков.
+     * @return $this
+     * @throws HandlerConfigurationException Если имя зависимости пустое, метод отсутствует или образует цикл.
+     */
+    public function registerHandlersByAttributes(object $handlers): static
+    {
+        $registrations = [];
+        foreach ((new ReflectionObject($handlers))->getMethods(ReflectionMethod::IS_PUBLIC) as $method) {
+            $attributes = $method->getAttributes(HandlerAttributeInterface::class, ReflectionAttribute::IS_INSTANCEOF);
+            if ($attributes === []) {
                 continue;
             }
-
-            $attributes = $method->getAttributes(HandlerAttributeInterface::class, ReflectionAttribute::IS_INSTANCEOF);
+            $instances = [];
             foreach ($attributes as $attribute) {
-                $attribute->newInstance()->register($this, $method->getClosure($handlers));
+                $instances[] = $attribute->newInstance();
             }
+
+            $dependencies = [];
+            foreach ($method->getAttributes(RegisterAfter::class) as $attribute) {
+                $dependency = $attribute->newInstance()->method;
+                /** @psalm-suppress DocblockTypeContradiction */
+                if ($dependency === '') {
+                    throw new HandlerConfigurationException(
+                        'RegisterAfter on ' . $method->getName() . '() requires a non-empty method name.',
+                    );
+                }
+                $dependencies[] = $dependency;
+            }
+            $registrations[$method->getName()] = new HandlerMethod($method, $instances, $dependencies);
+        }
+
+        foreach ($registrations as $registration) {
+            $this->registerHandlerWithDependencies($registration, $handlers, $registrations);
         }
 
         return $this;
@@ -690,5 +737,44 @@ final class MaxBot
         $this->updateFilter = $updateFilter;
 
         return $this;
+    }
+
+    /**
+     * @param array<non-empty-string, HandlerMethod> $registrations
+     */
+    private function registerHandlerWithDependencies(
+        HandlerMethod $registration,
+        object $handlers,
+        array $registrations,
+    ): void {
+        if ($registration->registered === true) {
+            return;
+        }
+
+        $registration->registered = false;
+
+        foreach ($registration->dependencies as $dependency) {
+            $dependencyRegistration = $registrations[$dependency] ?? null;
+            if ($dependencyRegistration === null) {
+                throw new HandlerConfigurationException(
+                    'Handler ' . $registration->method->getName() . '() must be registered after ' . $dependency
+                    . '(), which is not a public handler method with an attribute.',
+                );
+            }
+            if ($dependencyRegistration->registered === null) {
+                $this->registerHandlerWithDependencies($dependencyRegistration, $handlers, $registrations);
+            } elseif ($dependencyRegistration->registered === false) {
+                throw new HandlerConfigurationException(
+                    'Circular handler registration dependency between '
+                    . $registration->method->getName() . '() and ' . $dependency . '().',
+                );
+            }
+        }
+
+        foreach ($registration->attributes as $attribute) {
+            $attribute->register($this, $registration->method->getClosure($handlers));
+        }
+
+        $registration->registered = true;
     }
 }

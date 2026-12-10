@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace MaxMessenger\Bot\MaxBot\Event;
 
 use MaxMessenger\Bot\Exception\MaxBot\Event\SenderUnknownException;
+use MaxMessenger\Bot\Exception\MaxSignValidator\MaxSignValidatorException;
 use MaxMessenger\Bot\HttpClient\Exception\HttpResponse\Http\ForbiddenException;
 use MaxMessenger\Bot\HttpClient\Exception\HttpResponse\Http\NotFoundException;
 use MaxMessenger\Bot\MaxApiClient;
@@ -13,6 +14,7 @@ use MaxMessenger\Bot\Model\Enum\ChatType;
 use MaxMessenger\Bot\Model\Enum\MessageLinkType;
 use MaxMessenger\Bot\Model\Request\NewMessageBody;
 use MaxMessenger\Bot\Model\Request\NewMessageLink;
+use MaxMessenger\Bot\Model\Response\ContactAttachment;
 use MaxMessenger\Bot\Model\Response\Message;
 use MaxMessenger\Bot\Model\Response\SendMessageResult;
 use MaxMessenger\Bot\Model\Response\User;
@@ -32,6 +34,8 @@ trait MessageEventTrait
 {
     use SendMessageToChatTrait;
     use SendMessageToUserTrait;
+
+    private ContactAttachment|false|null $contactAttachment = false;
 
     /**
      * Удалить сообщение или пост.
@@ -91,6 +95,33 @@ trait MessageEventTrait
     }
 
     /**
+     * **Пример получения номеров телефона из контакта**
+     *
+     * ```php
+     * $contact = $event->getContactAttachment();
+     * if ($contact !== null) {
+     *     $phones = $contact->getPayload()->getPhones();
+     * }
+     * ```
+     *
+     * @return ContactAttachment|null Контакт среди вложений сообщения.
+     */
+    public function getContactAttachment(): ?ContactAttachment
+    {
+        if ($this->contactAttachment !== false) {
+            return $this->contactAttachment;
+        }
+
+        foreach ($this->getMessage()->getBody()->getAttachments() ?? [] as $attachment) {
+            if ($attachment instanceof ContactAttachment) {
+                return $this->contactAttachment = $attachment;
+            }
+        }
+
+        return $this->contactAttachment = null;
+    }
+
+    /**
      * @return Message Сообщение или пост события.
      */
     abstract public function getMessage(): Message;
@@ -130,11 +161,59 @@ trait MessageEventTrait
     }
 
     /**
+     * @return bool `true`, если сообщение содержит контакт.
+     * @psalm-assert-if-true ContactAttachment $this->getContactAttachment()
+     */
+    public function isContact(): bool
+    {
+        return $this->getContactAttachment() !== null;
+    }
+
+    /**
      * @return bool `true`, если событие относится к сообщению в диалоге.
      */
     public function isDialog(): bool
     {
         return $this->getMessage()->getRecipient()->getChatType() === ChatType::Dialog;
+    }
+
+    /**
+     * Проверяет, содержит ли сообщение реальные контактные данные отправителя.
+     *
+     * Позволяет проверить, что пользователь поделился номером телефона, привязанным к его профилю в МАКС.
+     *
+     * **Пример получения номеров телефона из контакта**
+     *
+     * ```php
+     * $contact = $event->getContactAttachment();
+     * if ($contact !== null && $event->isSelfContact()) {
+     *     $phones = $contact->getPayload()->getPhones();
+     * }
+     * ```
+     *
+     * @return bool `true`, если контакт содержит номер телефона отправителя, привязанный к его профилю в МАКС.
+     * @psalm-assert-if-true true $this->isContact()
+     * @psalm-assert-if-true ContactAttachment $this->getContactAttachment()
+     */
+    public function isSelfContact(): bool
+    {
+        $payload = $this->getContactAttachment()?->getPayload();
+        $hash = $payload?->getHash() ?? '';
+        $vcfInfo = $payload?->getVcfInfo() ?? '';
+
+        if ($hash === '' || $vcfInfo === '') {
+            return false;
+        }
+
+        try {
+            $this->apiClient
+                ->getSignValidator()
+                ->validateContactAttachmentHash($vcfInfo, $hash);
+        } catch (MaxSignValidatorException) {
+            return false;
+        }
+
+        return true;
     }
 
     /**

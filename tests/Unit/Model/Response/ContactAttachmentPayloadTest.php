@@ -47,6 +47,49 @@ final class ContactAttachmentPayloadTest extends Unit
         self::assertSame(['+79001234567', '88005553535'], $payload->getPhones());
     }
 
+    public function testGetPhonesFull(): void
+    {
+        $vcfInfo = "TEL:\nTEL:;ext=42\nitem1.TEL;VALUE=uri:tel:+1 (202) 555-0100;ext=123\nTEL:0,1/2#3";
+        $payload = ContactAttachmentPayload::newFromData(['vcf_info' => $vcfInfo]);
+
+        self::assertSame(['+1 (202) 555-0100;ext=123', '0,1/2#3'], $payload->getPhones(full: true));
+    }
+
+    public function testGetPhonesIgnoresAmbiguousAndEmptyNumbers(): void
+    {
+        $vcfInfo = "TEL:123,456\nTEL:123/456\nTEL:123N456\nTEL:123#456\n"
+            . "TEL:123+456\nTEL:123\r\n ,456\nTEL:\nTEL:---\nTEL:+ ()\nTEL:;ext=123";
+
+        self::assertNull(ContactAttachmentPayload::newFromData(['vcf_info' => $vcfInfo])->getPhones());
+        $payload = ContactAttachmentPayload::newFromData(['vcf_info' => $vcfInfo . "\nTEL:0"]);
+        self::assertSame(['0'], $payload->getPhones());
+    }
+
+    public function testGetPhonesOmitsExtensions(): void
+    {
+        $vcfInfo = "item1.TEL;VALUE=uri:tel:+1-202-555-0100;ext=123\r\nTEL:012.345;EXT=67\nTEL:123;456";
+        $payload = ContactAttachmentPayload::newFromData(['vcf_info' => $vcfInfo]);
+
+        self::assertSame(['+12025550100', '012345', '123'], $payload->getPhones());
+    }
+
+    public function testGetPhonesReadsQuotedParameters(): void
+    {
+        $payload = ContactAttachmentPayload::newFromData(['vcf_info' => 'TEL;X-LABEL="Home: Main":+12025550100']);
+
+        self::assertSame(['+12025550100'], $payload->getPhones());
+        self::assertSame(['+12025550100'], $payload->getPhones(full: true));
+    }
+
+    public function testGetPhonesReadsQuotedParametersWithUri(): void
+    {
+        $vcfInfo = 'item1.TEL;X-LABEL="Home: Main";VALUE=uri:tel:+1-202-555-0100;ext=123';
+        $payload = ContactAttachmentPayload::newFromData(['vcf_info' => $vcfInfo]);
+
+        self::assertSame(['+12025550100'], $payload->getPhones());
+        self::assertSame(['+1-202-555-0100;ext=123'], $payload->getPhones(full: true));
+    }
+
     public function testGetPhonesWithoutPhones(): void
     {
         $payload = ContactAttachmentPayload::newFromData(['vcf_info' => "BEGIN:VCARD\nFN:Иван\nEND:VCARD"]);

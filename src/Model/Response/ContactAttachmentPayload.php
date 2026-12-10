@@ -4,10 +4,9 @@ declare(strict_types=1);
 
 namespace MaxMessenger\Bot\Model\Response;
 
-use MaxMessenger\Bot\MaxApiClient;
+use MaxMessenger\Bot\Support\MaxSignValidator;
 
 use function preg_match_all;
-use function preg_replace;
 use function str_replace;
 
 /**
@@ -31,7 +30,7 @@ class ContactAttachmentPayload extends BaseResponseModel
     /**
      * @return non-empty-string|null Хеш информации о пользователе в формате VCF. Используется для проверки того,
      *     что пользователь поделился номером телефона, привязанным к его профилю в МАКС.
-     * @see MaxApiClient::validateContactAttachmentHash()
+     * @see MaxSignValidator::validateContactAttachmentHash()
      */
     public function getHash(): ?string
     {
@@ -49,14 +48,28 @@ class ContactAttachmentPayload extends BaseResponseModel
     }
 
     /**
-     * @return string[]|null Номера телефонов, извлечённые из данных VCF, или `null`, если их нет.
+     * Извлекает номера телефонов из полей `TEL` в порядке их записи в VCF.
+     *
+     * По умолчанию метод берёт часть номера до первой точки с запятой и удаляет пробелы, скобки, точки и дефисы.
+     * Начальный плюс сохраняется. В полном режиме метод сохраняет форматирование, символы набора и добавочные части.
+     * Например, для `tel:+1-202-555-0100;ext=123` он вернёт `+12025550100` или `+1-202-555-0100;ext=123`
+     * соответственно. Записи без цифр до первой точки с запятой пропускаются.
+     *
+     * @param bool $full Вернуть номера в полном виде.
+     * @return non-empty-list<non-empty-string>|null Номера телефонов или `null`, если их нет.
      */
-    public function getPhones(): ?array
+    public function getPhones(bool $full = false): ?array
     {
-        $vcfInfo = str_replace("\r\n", "\n", $this->getVcfInfo() ?? '');
+        $vcfInfo = str_replace(["\r\n", "\r"], "\n", $this->getVcfInfo() ?? '');
+        $vcfInfo = str_replace(["\n ", "\n\t"], '', $vcfInfo);
+        $valuePattern = $full
+            ? '(?: *tel:)?+((?=[^;\n]*\d)[^\n]+)'
+            : ' *+(?:tel:)?(\+?[ ().-]*\d[\d ().-]*)(?:;[^\n]*)?';
+        $pattern = '/^(?:[\w-]+\.)?TEL(?:;(?:[^":\n]++|"[^"\n]*")*+)?:' . $valuePattern . '$/mi';
 
-        if (preg_match_all('/^TEL.*:(\+?[\d ()\/.,;N-]+)$/mi', $vcfInfo, $matches) > 0) {
-            return preg_replace('/[^0-9+]/', '', $matches[1]);
+        if (preg_match_all($pattern, $vcfInfo, $matches) > 0) {
+            /** @var non-empty-list<non-empty-string> */
+            return $full ? $matches[1] : str_replace([' ', '(', ')', '.', '-'], '', $matches[1]);
         }
 
         return null;

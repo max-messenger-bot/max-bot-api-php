@@ -26,7 +26,7 @@ final class BotAddedToChatEvent extends BaseEvent
 
     /**
      * @return User|null Пользователь, добавивший бота в чат или канал, если он передан в обновлении.
-     * @deprecated С 10.12.2026 MAX перестанет передавать поле `user` в событии `bot_added`.
+     * @deprecated MAX анонсировал удаление поля `user` из события `bot_added` с 10.12.2026.
      */
     public function getUser(): ?User
     {
@@ -36,7 +36,7 @@ final class BotAddedToChatEvent extends BaseEvent
 
     /**
      * @return int|null Идентификатор пользователя, добавившего бота, если он передан в обновлении.
-     * @deprecated С 10.12.2026 MAX перестанет передавать поле `user` в событии `bot_added`.
+     * @deprecated MAX анонсировал удаление поля `user` из события `bot_added` с 10.12.2026.
      */
     public function getUserId(): ?int
     {

@@ -84,7 +84,7 @@ use function substr;
  * - deleteMessage (тестируется)
  * - answerOnCallback (тестируется)
  * - getUpdates
- * - validateContactAttachmentHash (тестируется)
+ * - getSignValidator и MaxSignValidator::validateContactAttachmentHash (через isSelfContact)
  *
  * Используемые события API:
  * - message_created (тестируется)

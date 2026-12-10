@@ -15,13 +15,13 @@ class BotRemovedFromChatUpdate extends Update
     /**
      * @var array{
      *     chat_id: int,
-     *     user?: array,
+     *     user: array,
      *     is_channel: bool
      * }
      * @psalm-suppress PropertyNotSetInConstructor, NonInvariantDocblockPropertyType
      */
     protected readonly array $data;
-    private User|false|null $user = false;
+    private User|false $user = false;
 
     /**
      * @return int Идентификатор чата или канала, откуда был удалён бот.
@@ -36,17 +36,16 @@ class BotRemovedFromChatUpdate extends Update
      */
     public function getRequiredProperties(): array
     {
-        return ['chat_id', 'is_channel'];
+        return ['chat_id', 'user', 'is_channel'];
     }
 
     /**
-     * @return User|null Пользователь, удаливший бота из чата или канала, если он передан в обновлении.
-     * @deprecated С 10.12.2026 MAX перестанет передавать поле `user` в событии `bot_removed`.
+     * @return User Пользователь, удаливший бота из чата или канала.
      */
-    public function getUser(): ?User
+    public function getUser(): User
     {
         return $this->user === false
-            ? $this->user = User::newFromNullableData($this->data['user'] ?? null)
+            ? $this->user = User::newFromData($this->data['user'])
             : $this->user;
     }
 
