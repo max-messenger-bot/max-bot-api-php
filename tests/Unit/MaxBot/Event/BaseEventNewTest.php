@@ -65,6 +65,7 @@ final class BaseEventNewTest extends Unit
                 'timestamp' => $timestamp,
             ],
         ]);
+        /** @var ArrayObject<int|string, mixed> $userData */
         $userData = new ArrayObject(['key' => 'value']);
         $exceptionHandlers = [
             static function (Throwable $_e, BaseEvent $_event): void {},

@@ -360,7 +360,7 @@ final class CurlHttpClient implements HttpClientInterface
         $contentType = curl_getinfo($curlHandle, CURLINFO_CONTENT_TYPE);
 
         return new HttpResponse(
-            (int) curl_getinfo($curlHandle, CURLINFO_HTTP_CODE),
+            curl_getinfo($curlHandle, CURLINFO_HTTP_CODE),
             is_string($contentType) ? $contentType : null,
             $response,
             $responseHeaders,

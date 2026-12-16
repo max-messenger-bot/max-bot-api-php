@@ -116,6 +116,7 @@ final readonly class MaxSignValidator
             $lines[] = $line;
         }
         $launchParams = implode("\n", $lines);
+        /** @psalm-suppress TaintedInput `WebAppData` — публичная константа протокола MAX. */
         $secretKeyBytes = hash_hmac('sha256', $this->accessToken->getValue(), 'WebAppData', true);
         $signature = hash_hmac('sha256', $launchParams, $secretKeyBytes, true);
 

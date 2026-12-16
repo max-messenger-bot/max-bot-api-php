@@ -24,6 +24,7 @@ final class BaseEventSubclassTest extends Unit
     {
         $update = Update::newFromData(['update_type' => 'custom', 'timestamp' => 1_700_000_000_000]);
         $apiClient = new MaxApiClient('test-token');
+        /** @var ArrayObject<int|string, mixed> $userData */
         $userData = new ArrayObject(['key' => 'value']);
 
         $event = $this->createEvent($update, $apiClient, [], $userData, chatId: 100);

@@ -509,6 +509,7 @@ final class BaseEventTest extends Unit
     public function testUserData(): void
     {
         $update = Update::newFromData(['update_type' => 'unknown_type', 'timestamp' => time() * 1000]);
+        /** @var ArrayObject<int|string, mixed> $userData */
         $userData = new ArrayObject(['key' => 'value']);
 
         $event = BaseEvent::new($update, $this->apiClient, [], $userData);

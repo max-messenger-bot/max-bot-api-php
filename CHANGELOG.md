@@ -11,6 +11,7 @@
   и `BotAddedToChatEvent::getUserId()`.
 - В `BotAddedToChatEvent` восстановлен метод `sendMessageToUser()`.
 - Обновлена документация по обработке событий `BotAddedToChatEvent` и `BotRemovedFromChatEvent`.
+- Добавлены рекомендации по фоновой загрузке и отправке больших вложений с повторами при `attachment.not.ready`.
 
 ## 1.2.0
 

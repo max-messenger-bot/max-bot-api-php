@@ -198,7 +198,7 @@ final class AttributeHandlersTest extends Unit
         $bot = (new MaxBot('test-token'))->registerHandlers($handlers);
 
         self::assertFalse($bot->handleUpdate($this->messageUpdate('test')));
-        self::assertSame([], $handlers->calls);
+        self::assertCount(0, $handlers->calls);
 
         $vcf = "BEGIN:VCARD\nTEL:79990000000\nEND:VCARD\n";
         $validHash = 'fc833a3d5f818adde2e77e10b6c7cd42a08a3eaa171fb95f614f733060083aca';
