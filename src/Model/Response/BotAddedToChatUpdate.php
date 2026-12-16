@@ -40,8 +40,7 @@ class BotAddedToChatUpdate extends Update
     }
 
     /**
-     * @return User|null Пользователь, добавивший бота в чат или канал, если он передан в обновлении.
-     * @deprecated MAX анонсировал удаление поля `user` из события `bot_added` с 10.12.2026.
+     * @return User|null Пользователь, добавивший бота в чат. Для каналов возвращает `null`.
      */
     public function getUser(): ?User
     {

@@ -75,6 +75,13 @@ final class MaxApiConfigTest extends Unit
         self::assertSame([], $config->getAttachmentRetryAttempts());
     }
 
+    public function testGetAttachmentRetryAttemptsInheritsEmptyGeneralSchedule(): void
+    {
+        $config = (new MaxApiConfig())->setRetryAttempts([]);
+
+        self::assertSame([], $config->getAttachmentRetryAttempts());
+    }
+
     public function testGetHttpClientAppliesCustomCaCertificate(): void
     {
         $config = new MaxApiConfig();

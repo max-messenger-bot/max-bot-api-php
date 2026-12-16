@@ -27,6 +27,10 @@ $message = NewMessageBody::new()->addFileAttachment($fileToken);
 $apiClient->sendMessageToUser(12345678, $message);
 ```
 
+Большие вложения загружайте и отправляйте асинхронно, например через фоновую очередь. Так обработчик обновления
+сможет ответить до истечения времени ожидания сервера уведомлений, а фоновая задача сможет использовать более длинные
+паузы при `attachment.not.ready`. См. [пример настройки расписания](SendingMessages.md#обработка-ошибок).
+
 Для изображений, видео и аудио используйте соответствующие методы `addImageAttachment()`,
 `addVideoAttachment()` и `addAudioAttachment()` вместо `addFileAttachment()`.
 Подробнее об отправке вложений — в разделе [Отправка сообщений](SendingMessages.md#вложения).

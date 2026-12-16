@@ -1,5 +1,17 @@
 # История изменений
 
+Патч-релизы могут менять публичные методы SDK, если это необходимо для адаптации к уже изменившемуся контракту API MAX.
+Если потребителям SDK нужно изменить свой код, это указывается в записи о выпуске.
+
+## 1.2.1
+
+- Поле `user` в `BotRemovedFromChatUpdate` стало необязательным. Метод `getUser()` в модели и событии
+  `BotRemovedFromChatEvent` теперь возвращает `?User`, а `getUserId()` в событии возвращает `?int`.
+- Сняты пометки об устаревании с `BotAddedToChatUpdate::getUser()`, `BotAddedToChatEvent::getUser()`
+  и `BotAddedToChatEvent::getUserId()`.
+- В `BotAddedToChatEvent` восстановлен метод `sendMessageToUser()`.
+- Обновлена документация по обработке событий `BotAddedToChatEvent` и `BotRemovedFromChatEvent`.
+
 ## 1.2.0
 
 - Добавлен интерфейс `MaxMessenger\Bot\Contract\BotConfiguratorInterface` для настройки бота кодом.
