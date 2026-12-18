@@ -20,7 +20,7 @@ class CommentRemovedUpdate extends Update
      * @var array{
      *     message_id: non-empty-string,
      *     chat_id: int,
-     *     user_id: int,
+     *     user_id?: int,
      *     post_id?: non-empty-string
      * }
      * @psalm-suppress PropertyNotSetInConstructor, NonInvariantDocblockPropertyType
@@ -56,14 +56,15 @@ class CommentRemovedUpdate extends Update
      */
     public function getRequiredProperties(): array
     {
-        return ['message_id', 'chat_id', 'user_id'];
+        return ['message_id', 'chat_id'];
     }
 
     /**
-     * @return int Идентификатор пользователя, удалившего комментарий.
+     * @return int|null Идентификатор пользователя, удалившего комментарий.
+     *     Поле `user_id` может отсутствовать, если комментарий был написан от имени канала.
      */
-    public function getUserId(): int
+    public function getUserId(): ?int
     {
-        return $this->data['user_id'];
+        return $this->data['user_id'] ?? null;
     }
 }

@@ -56,9 +56,10 @@ final class CommentRemovedEvent extends BaseEvent
     }
 
     /**
-     * @return int Идентификатор пользователя, удалившего комментарий.
+     * @return int|null Идентификатор пользователя, удалившего комментарий.
+     *     Поле `user_id` может отсутствовать, если комментарий был написан от имени канала.
      */
-    public function getUserId(): int
+    public function getUserId(): ?int
     {
         return $this->update->getUserId();
     }

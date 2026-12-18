@@ -45,4 +45,19 @@ final class CommentRemovedUpdateTest extends Unit
             self::assertNull($update->getPostId());
         }
     }
+
+    public function testUserIdCanBeMissing(): void
+    {
+        $update = Update::newFromData([
+            'update_type' => 'comment_removed',
+            'timestamp' => 1,
+            'message_id' => 'mid.comment',
+            'chat_id' => 100,
+            'post_id' => 'mid.post',
+        ]);
+
+        self::assertInstanceOf(CommentRemovedUpdate::class, $update);
+        self::assertTrue($update->isValid());
+        self::assertNull($update->getUserId());
+    }
 }

@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace MaxMessenger\Bot\Tests\Unit;
 
+use ArrayObject;
 use Codeception\Test\Unit;
 use MaxMessenger\Bot\CurlHttpClient\CurlHttpClient;
+use MaxMessenger\Bot\HttpClient\MaxHttpClient;
 use MaxMessenger\Bot\MaxApiConfig;
 use SensitiveParameterValue;
 
@@ -211,6 +213,60 @@ final class MaxApiConfigTest extends Unit
         $config->verifySslCertificate = false;
 
         self::assertFalse($config->getVerifySslCertificate());
+    }
+
+    public function testHttpClientFactoriesReturningNullUseDefaultClients(): void
+    {
+        $config = (new MaxApiConfig())->setCaCertificatePath(self::TEST_CA_CERTIFICATE_PATH);
+        $calls = 0;
+        $factory = static function () use (&$calls): null {
+            ++$calls;
+
+            return null;
+        };
+        $config->setHttpClient($factory)->setHttpClientForUpdates($factory)->setHttpClientForUploader($factory);
+        $transport = new MaxHttpClient($config);
+
+        $client = $config->getHttpClient();
+        self::assertInstanceOf(CurlHttpClient::class, $client);
+        self::assertSame(self::TEST_CA_CERTIFICATE_PATH, $client->getOptions()[CURLOPT_CAINFO] ?? null);
+        self::assertSame($client, $transport->getHttpClientForUpdates());
+        self::assertNull($config->getHttpClientForUpdates());
+
+        $uploader = $config->getHttpClientForUploader();
+        self::assertInstanceOf(CurlHttpClient::class, $uploader);
+        self::assertNotSame($client, $uploader);
+        self::assertArrayNotHasKey(CURLOPT_CAINFO, $uploader->getOptions());
+        self::assertSame($uploader, $transport->getHttpClientForUploader());
+        self::assertSame(3, $calls);
+    }
+
+    public function testHttpClientFactoriesRunOnFirstAccess(): void
+    {
+        $config = new MaxApiConfig();
+        $client = new CurlHttpClient();
+        $calls = new ArrayObject();
+        $factory = static function (MaxApiConfig $actualConfig) use ($config, $client, $calls): CurlHttpClient {
+            self::assertSame($config, $actualConfig);
+            $calls->append($actualConfig);
+
+            return $client;
+        };
+        $config->httpClient = $factory;
+        $config->setHttpClientForUpdates($factory)->setHttpClientForUploader($factory);
+        self::assertCount(0, $calls);
+
+        self::assertSame($client, $config->getHttpClient());
+        self::assertSame($client, $config->getHttpClient());
+        self::assertCount(1, $calls);
+
+        self::assertSame($client, $config->getHttpClientForUpdates());
+        self::assertSame($client, $config->getHttpClientForUpdates());
+        self::assertCount(2, $calls);
+
+        self::assertSame($client, $config->getHttpClientForUploader());
+        self::assertSame($client, $config->getHttpClientForUploader());
+        self::assertCount(3, $calls);
     }
 
     public function testMakeCurlHttpClientAppliesSettings(): void

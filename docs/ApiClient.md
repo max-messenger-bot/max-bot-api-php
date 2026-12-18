@@ -195,6 +195,15 @@ $config = (new MaxApiConfig('your-access-token'))
 Какой клиент выполнит запрос, видно у `MaxHttpClient`: `getHttpClient()`, `getHttpClientForUpdates()`
 и `getHttpClientForUploader()`.
 
+### Фабрики HTTP-клиентов
+
+Методы `setHttpClient()`, `setHttpClientForUpdates()` и `setHttpClientForUploader()` принимают готовый клиент
+или замыкание. Замыкание также можно присвоить соответствующему свойству `MaxApiConfig`.
+При первом получении клиента замыкание получает текущий экземпляр `MaxApiConfig`. Если оно возвращает
+`HttpClientInterface`, конфигурация сохраняет этот клиент для повторного использования.
+
+Если фабрика возвращает `null`, клиент выбирается так же, как при отсутствии настройки.
+
 ### Собственный транспорт
 
 Вместо готовых клиентов можно подключить свой: достаточно реализовать `Contract\Http\HttpClientInterface`

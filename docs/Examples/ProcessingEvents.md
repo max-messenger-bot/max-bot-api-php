@@ -105,7 +105,15 @@ $bot->onCommentCreated(function (CommentCreatedEvent $event): void {
 
 // Удаление комментария
 $bot->onCommentRemoved(function (CommentRemovedEvent $event): void {
-    error_log("Комментарий {$event->getMessageId()} удалён пользователем {$event->getUserId()}");
+    $messageId = $event->getMessageId();
+    $userId = $event->getUserId();
+
+    if ($userId === null) {
+        error_log("Комментарий $messageId удалён. ID пользователя отсутствует");
+        return;
+    }
+
+    error_log("Комментарий $messageId удалён пользователем $userId");
 });
 ```
 

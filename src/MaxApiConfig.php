@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace MaxMessenger\Bot;
 
+use Closure;
 use MaxMessenger\Bot\Contract\Http\HttpClientInterface;
 use MaxMessenger\Bot\Contract\MaxApiConfigInterface;
 use MaxMessenger\Bot\CurlHttpClient\CurlHttpClient;
@@ -62,17 +63,20 @@ final class MaxApiConfig implements MaxApiConfigInterface
      */
     public int $connectTimeout = 5000;
     /**
-     * @var HttpClientInterface|null HTTP-клиент для запросов к API.
+     * @var HttpClientInterface|(Closure(self): ?HttpClientInterface)|null HTTP-клиент для запросов к API
+     *     или его фабрика.
      */
-    public ?HttpClientInterface $httpClient = null;
+    public HttpClientInterface|Closure|null $httpClient = null;
     /**
-     * @var HttpClientInterface|null HTTP-клиент для длинного опроса обновлений.
+     * @var HttpClientInterface|(Closure(self): ?HttpClientInterface)|null HTTP-клиент для длинного опроса обновлений
+     *     или его фабрика.
      */
-    public ?HttpClientInterface $httpClientForUpdates = null;
+    public HttpClientInterface|Closure|null $httpClientForUpdates = null;
     /**
-     * @var HttpClientInterface|null HTTP-клиент для загрузки медиафайлов.
+     * @var HttpClientInterface|(Closure(self): ?HttpClientInterface)|null HTTP-клиент для загрузки медиафайлов
+     *     или его фабрика.
      */
-    public ?HttpClientInterface $httpClientForUploader = null;
+    public HttpClientInterface|Closure|null $httpClientForUploader = null;
     /**
      * @var list<positive-int>|null Задержки повторов POST в миллисекундах.
      *     `null` — использовать $retryAttempts, `[]` — не повторять POST.
@@ -172,6 +176,10 @@ final class MaxApiConfig implements MaxApiConfigInterface
      */
     public function getHttpClient(): HttpClientInterface
     {
+        if ($this->httpClient instanceof Closure) {
+            $this->httpClient = ($this->httpClient)($this);
+        }
+
         return $this->httpClient ??= $this->makeCurlHttpClient();
     }
 
@@ -180,6 +188,10 @@ final class MaxApiConfig implements MaxApiConfigInterface
      */
     public function getHttpClientForUpdates(): ?HttpClientInterface
     {
+        if ($this->httpClientForUpdates instanceof Closure) {
+            $this->httpClientForUpdates = ($this->httpClientForUpdates)($this);
+        }
+
         return $this->httpClientForUpdates;
     }
 
@@ -191,6 +203,10 @@ final class MaxApiConfig implements MaxApiConfigInterface
      */
     public function getHttpClientForUploader(): HttpClientInterface
     {
+        if ($this->httpClientForUploader instanceof Closure) {
+            $this->httpClientForUploader = ($this->httpClientForUploader)($this);
+        }
+
         return $this->httpClientForUploader ??= $this->makeCurlHttpClient(useSystemCaCertificates: true);
     }
 
@@ -319,10 +335,11 @@ final class MaxApiConfig implements MaxApiConfigInterface
     }
 
     /**
-     * @param HttpClientInterface|null $httpClient HTTP-клиент для запросов к API.
+     * @param HttpClientInterface|(Closure(self): ?HttpClientInterface)|null $httpClient HTTP-клиент для запросов к API
+     *     или его фабрика.
      * @return $this
      */
-    public function setHttpClient(?HttpClientInterface $httpClient): self
+    public function setHttpClient(HttpClientInterface|Closure|null $httpClient): self
     {
         $this->httpClient = $httpClient;
 
@@ -330,10 +347,11 @@ final class MaxApiConfig implements MaxApiConfigInterface
     }
 
     /**
-     * @param HttpClientInterface|null $httpClientForUpdates HTTP-клиент для длинного опроса обновлений.
+     * @param HttpClientInterface|(Closure(self): ?HttpClientInterface)|null $httpClientForUpdates HTTP-клиент для
+     *     длинного опроса обновлений или его фабрика.
      * @return $this
      */
-    public function setHttpClientForUpdates(?HttpClientInterface $httpClientForUpdates): self
+    public function setHttpClientForUpdates(HttpClientInterface|Closure|null $httpClientForUpdates): self
     {
         $this->httpClientForUpdates = $httpClientForUpdates;
 
@@ -341,10 +359,11 @@ final class MaxApiConfig implements MaxApiConfigInterface
     }
 
     /**
-     * @param HttpClientInterface|null $httpClientForUploader HTTP-клиент для загрузки медиафайлов.
+     * @param HttpClientInterface|(Closure(self): ?HttpClientInterface)|null $httpClientForUploader HTTP-клиент для
+     *     загрузки медиафайлов или его фабрика.
      * @return $this
      */
-    public function setHttpClientForUploader(?HttpClientInterface $httpClientForUploader): self
+    public function setHttpClientForUploader(HttpClientInterface|Closure|null $httpClientForUploader): self
     {
         $this->httpClientForUploader = $httpClientForUploader;
 

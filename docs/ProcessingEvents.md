@@ -571,10 +571,13 @@ $bot->onException(function (Throwable $exception, BaseEvent $event): bool {
 | `getMessageId()`  | `non-empty-string`       | ID удалённого комментария               |
 | `getPostId()`     | `non-empty-string\|null` | ID поста в канале, если он передан      |
 | `getUser()`       | `null`                   | Всегда `null`                           |
-| `getUserId()`     | `int`                    | ID пользователя, удалившего комментарий |
+| `getUserId()`     | `int\|null`              | ID пользователя, удалившего комментарий |
 | `reply($comment)` | `SendCommentResult`      | Ответить комментарием к тому же посту   |
 
 **Трейды:** `SendMessageToUserTrait`
+
+Поле `user_id` может отсутствовать, если комментарий был написан от имени канала. Если поле отсутствует,
+`getUserId()` возвращает `null`, а `sendMessageToUser()` выбрасывает `UserMissingException`.
 
 Если ID поста не передан, `getPostId()` возвращает `null`, а `reply()` выбрасывает `PostIdMissingException`
 до отправки запроса к API.

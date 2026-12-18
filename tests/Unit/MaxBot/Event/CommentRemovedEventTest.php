@@ -73,7 +73,14 @@ final class CommentRemovedEventTest extends Unit
         }
     }
 
-    private function createEvent(?FakeMaxHttpClient $http = null): CommentRemovedEvent
+    public function testUserIdCanBeMissing(): void
+    {
+        $event = $this->createEvent(userId: null);
+
+        self::assertNull($event->getUserId());
+    }
+
+    private function createEvent(?FakeMaxHttpClient $http = null, ?int $userId = 200): CommentRemovedEvent
     {
         $client = new MaxApiClient(new FakeMaxApiConfig(), httpClient: $http ?? new FakeMaxHttpClient());
         $data = [
@@ -81,9 +88,11 @@ final class CommentRemovedEventTest extends Unit
             'timestamp' => 1_700_000_000_000,
             'message_id' => 'mid.comment',
             'chat_id' => 100,
-            'user_id' => 200,
             'post_id' => 'mid.post',
         ];
+        if ($userId !== null) {
+            $data['user_id'] = $userId;
+        }
 
         $event = BaseEvent::new(Update::newFromData($data), $client, []);
         self::assertInstanceOf(CommentRemovedEvent::class, $event);
