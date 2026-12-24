@@ -84,7 +84,7 @@ $apiConfig->setCaCertificatePath('/path/to/ca-bundle.pem');
 // $apiConfig->setCaCertificateDir('/path/to/certs');
 ```
 
-Проверку сертификата можно отключить. Это небезопасно и предназначено только для локальной отладки:
+Для локальной отладки вы можете отключить проверку сертификата (это небезопасно).
 
 ```php
 use MaxMessenger\Bot\MaxApiConfig;

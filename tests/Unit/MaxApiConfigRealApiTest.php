@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace MaxMessenger\Bot\Tests\Unit;
 
+use Codeception\Attribute\Group;
 use Codeception\Test\Unit;
 use MaxMessenger\Bot\HttpClient\Exception\HttpClientException;
 use MaxMessenger\Bot\HttpClient\Exception\HttpResponse\Http\HttpException;
@@ -14,9 +15,8 @@ use function stripos;
 
 /**
  * Интеграционный тест: реальное обращение к API Max.
- *
- * @group network
  */
+#[Group('network')]
 final class MaxApiConfigRealApiTest extends Unit
 {
     /**

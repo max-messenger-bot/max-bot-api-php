@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace MaxMessenger\Bot\Tests\Unit\MaxBot\Event;
 
+use Codeception\Attribute\DataProvider;
 use Codeception\Test\Unit;
 use MaxMessenger\Bot\MaxApiClient;
 use MaxMessenger\Bot\MaxBot\Event\BaseEvent;
@@ -40,6 +41,7 @@ final class SendMessageToUserTraitTest extends Unit
 {
     /**
      * @return iterable<string, array{class-string<BaseEvent>, array<string, mixed>}>
+     * @psalm-suppress PossiblyUnusedMethod Codeception вызывает метод через DataProvider.
      */
     public static function events(): iterable
     {
@@ -158,8 +160,8 @@ final class SendMessageToUserTraitTest extends Unit
     /**
      * @param class-string<BaseEvent> $class
      * @param array<string, mixed> $data
-     * @dataProvider events
      */
+    #[DataProvider('events')]
     public function testSendMessageToUser(string $class, array $data): void
     {
         $http = new FakeMaxHttpClient();
@@ -180,8 +182,8 @@ final class SendMessageToUserTraitTest extends Unit
     /**
      * @param class-string<BaseEvent> $class
      * @param array<string, mixed> $data
-     * @dataProvider events
      */
+    #[DataProvider('events')]
     public function testSendMessageToUserWithBodyAndDisabledLinkPreview(string $class, array $data): void
     {
         $http = new FakeMaxHttpClient();

@@ -16,8 +16,8 @@ use MaxMessenger\Bot\PsrHttpClient\PsrHttpClient;
 interface HttpRequestInterface
 {
     /**
-     * @return BodyInterface|null Тело запроса или `null`, если тела нет.
-     *     Для запросов без тела клиент сам решает, нужно ли отправлять пустое тело, исходя из метода запроса.
+     * @return BodyInterface|null Тело запроса. Для запросов без тела клиент сам решает,
+     *     нужно ли отправлять пустое тело, исходя из метода запроса.
      */
     public function getBody(): ?BodyInterface;
 

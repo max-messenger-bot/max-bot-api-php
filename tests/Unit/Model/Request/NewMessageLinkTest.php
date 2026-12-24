@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace MaxMessenger\Bot\Tests\Unit\Model\Request;
 
+use Codeception\Attribute\DataProvider;
 use Codeception\Test\Unit;
 use MaxMessenger\Bot\Exception\Validation\MatchException;
 use MaxMessenger\Bot\Exception\Validation\RequiredFieldException;
@@ -20,6 +21,7 @@ final class NewMessageLinkTest extends Unit
 {
     /**
      * @return iterable<string, array{Message|MessageBody|CommentMessage|CommentMessageBody, non-empty-string}>
+     * @psalm-suppress PossiblyUnusedMethod Codeception вызывает метод через DataProvider.
      */
     public static function messages(): iterable
     {
@@ -96,8 +98,8 @@ final class NewMessageLinkTest extends Unit
 
     /**
      * @param non-empty-string $mid
-     * @dataProvider messages
      */
+    #[DataProvider('messages')]
     public function testNewFromMessage(
         Message|MessageBody|CommentMessage|CommentMessageBody $message,
         string $mid,

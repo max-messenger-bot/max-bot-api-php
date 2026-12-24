@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace MaxMessenger\Bot\Tests\Unit\Model\Response;
 
+use Codeception\Attribute\DataProvider;
 use Codeception\Test\Unit;
 use MaxMessenger\Bot\Exception\Validation\RequiredFieldException;
 use MaxMessenger\Bot\Model\Enum\UpdateType;
@@ -24,6 +25,10 @@ use MaxMessenger\Bot\Model\Response\MessageCallbackUpdate;
 use MaxMessenger\Bot\Model\Response\MessageCreatedUpdate;
 use MaxMessenger\Bot\Model\Response\MessageEditedUpdate;
 use MaxMessenger\Bot\Model\Response\MessageRemovedUpdate;
+use MaxMessenger\Bot\Model\Response\ScheduledMessageCreatedUpdate;
+use MaxMessenger\Bot\Model\Response\ScheduledMessageEditedUpdate;
+use MaxMessenger\Bot\Model\Response\ScheduledMessageFailedUpdate;
+use MaxMessenger\Bot\Model\Response\ScheduledMessageRemovedUpdate;
 use MaxMessenger\Bot\Model\Response\Update;
 use MaxMessenger\Bot\Model\Response\UserAddedToChatUpdate;
 use MaxMessenger\Bot\Model\Response\UserRemovedFromChatUpdate;
@@ -34,6 +39,7 @@ final class UpdateTest extends Unit
 {
     /**
      * @return iterable<string, array{array, class-string<Throwable>}>
+     * @psalm-suppress PossiblyUnusedMethod Codeception вызывает метод через DataProvider.
      */
     public static function invalidFields(): iterable
     {
@@ -51,6 +57,7 @@ final class UpdateTest extends Unit
 
     /**
      * @return iterable<string, array{array, string}>
+     * @psalm-suppress PossiblyUnusedMethod Codeception вызывает метод через DataProvider.
      */
     public static function missingFields(): iterable
     {
@@ -70,8 +77,8 @@ final class UpdateTest extends Unit
     /**
      * @param non-empty-string $updateType
      * @param class-string<Update> $class
-     * @dataProvider updateTypes
      */
+    #[DataProvider('updateTypes')]
     public function testIsValidChecksRequiredPropertyKeys(string $updateType, string $class, UpdateType $type): void
     {
         $data = [
@@ -109,8 +116,8 @@ final class UpdateTest extends Unit
 
     /**
      * @param class-string<Throwable> $exception
-     * @dataProvider invalidFields
      */
+    #[DataProvider('invalidFields')]
     public function testNewFromDataRejectsInvalidFields(array $data, string $exception): void
     {
         $this->expectException($exception);
@@ -118,9 +125,7 @@ final class UpdateTest extends Unit
         Update::newFromData($data);
     }
 
-    /**
-     * @dataProvider missingFields
-     */
+    #[DataProvider('missingFields')]
     public function testNewFromDataRequiresFields(array $data, string $field): void
     {
         $this->expectException(RequiredFieldException::class);
@@ -132,8 +137,8 @@ final class UpdateTest extends Unit
     /**
      * @param non-empty-string $updateType
      * @param class-string<Update> $class
-     * @dataProvider updateTypes
      */
+    #[DataProvider('updateTypes')]
     public function testNewFromDataSelectsClassByUpdateType(string $updateType, string $class, UpdateType $type): void
     {
         $update = Update::newFromData(['update_type' => $updateType, 'timestamp' => 1_700_000_000_000]);
@@ -196,8 +201,8 @@ final class UpdateTest extends Unit
 
     /**
      * @param class-string<Throwable> $exception
-     * @dataProvider invalidFields
      */
+    #[DataProvider('invalidFields')]
     public function testValidateDataRejectsInvalidFields(array $data, string $exception): void
     {
         $this->expectException($exception);
@@ -205,9 +210,7 @@ final class UpdateTest extends Unit
         Update::validateData($data);
     }
 
-    /**
-     * @dataProvider missingFields
-     */
+    #[DataProvider('missingFields')]
     public function testValidateDataRequiresFields(array $data, string $field): void
     {
         $this->expectException(RequiredFieldException::class);
@@ -218,6 +221,7 @@ final class UpdateTest extends Unit
 
     /**
      * @return iterable<string, array{non-empty-string, class-string<Update>, UpdateType}>
+     * @psalm-suppress PossiblyUnusedMethod Codeception вызывает метод через DataProvider.
      */
     public static function updateTypes(): iterable
     {
@@ -246,6 +250,26 @@ final class UpdateTest extends Unit
         yield 'message_created' => ['message_created', MessageCreatedUpdate::class, UpdateType::MessageCreated];
         yield 'message_edited' => ['message_edited', MessageEditedUpdate::class, UpdateType::MessageEdited];
         yield 'message_removed' => ['message_removed', MessageRemovedUpdate::class, UpdateType::MessageRemoved];
+        yield 'scheduled_message_created' => [
+            'scheduled_message_created',
+            ScheduledMessageCreatedUpdate::class,
+            UpdateType::ScheduledMessageCreated,
+        ];
+        yield 'scheduled_message_edited' => [
+            'scheduled_message_edited',
+            ScheduledMessageEditedUpdate::class,
+            UpdateType::ScheduledMessageEdited,
+        ];
+        yield 'scheduled_message_failed' => [
+            'scheduled_message_failed',
+            ScheduledMessageFailedUpdate::class,
+            UpdateType::ScheduledMessageFailed,
+        ];
+        yield 'scheduled_message_removed' => [
+            'scheduled_message_removed',
+            ScheduledMessageRemovedUpdate::class,
+            UpdateType::ScheduledMessageRemoved,
+        ];
         yield 'user_added' => ['user_added', UserAddedToChatUpdate::class, UpdateType::UserAdded];
         yield 'user_removed' => ['user_removed', UserRemovedFromChatUpdate::class, UpdateType::UserRemoved];
     }

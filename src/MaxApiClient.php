@@ -31,6 +31,7 @@ use MaxMessenger\Bot\Model\Request\ChatAdminsList;
 use MaxMessenger\Bot\Model\Request\ChatPatch;
 use MaxMessenger\Bot\Model\Request\NewCommentBody;
 use MaxMessenger\Bot\Model\Request\NewMessageBody;
+use MaxMessenger\Bot\Model\Request\NewScheduledMessageBody;
 use MaxMessenger\Bot\Model\Request\PinMessageBody;
 use MaxMessenger\Bot\Model\Request\RawModel;
 use MaxMessenger\Bot\Model\Request\SubscriptionRequestBody;
@@ -52,8 +53,11 @@ use MaxMessenger\Bot\Model\Response\Message;
 use MaxMessenger\Bot\Model\Response\MessageBody;
 use MaxMessenger\Bot\Model\Response\MessageList;
 use MaxMessenger\Bot\Model\Response\ModifyMembersResult;
+use MaxMessenger\Bot\Model\Response\ScheduledMessage;
+use MaxMessenger\Bot\Model\Response\ScheduledMessageList;
 use MaxMessenger\Bot\Model\Response\SendCommentResult;
 use MaxMessenger\Bot\Model\Response\SendMessageResult;
+use MaxMessenger\Bot\Model\Response\SendScheduledMessageResult;
 use MaxMessenger\Bot\Model\Response\SimpleQueryResult;
 use MaxMessenger\Bot\Model\Response\Update;
 use MaxMessenger\Bot\Model\Response\UpdateList;
@@ -300,6 +304,26 @@ final class MaxApiClient
     }
 
     /**
+     * Удаляет отложенные сообщения или посты до момента запланированной отправки.
+     *
+     * Бот должен быть администратором с правом удаления сообщений или постов.
+     *
+     * @param non-empty-string|ScheduledMessage|MessageBody $messageId Идентификатор удаляемого отложенного сообщения
+     *     или поста (pattern: '^mid\.[a-zA-Z0-9_\-]+$'). Также можно передать объект {@see ScheduledMessage}
+     *     или {@see MessageBody}.
+     * @throws SimpleQueryError Если запрос завершился ошибкой.
+     * @link https://dev.max.ru/docs-api/methods/DELETE/scheduled-messages/
+     */
+    public function deleteScheduledMessage(string|ScheduledMessage|MessageBody $messageId): void
+    {
+        $messageId = self::extractMid($messageId, 'messageId');
+
+        $data = $this->httpClient->delete('/scheduled-messages', ['message_id' => $messageId]);
+
+        $this->checkSimpleQueryResult($data);
+    }
+
+    /**
      * Редактирует информацию о групповом чате или канале.
      *
      * Редактирует информацию о групповом чате или канале, включая название, описание,
@@ -370,15 +394,14 @@ final class MaxApiClient
      * Если поле `attachments` равно `null`, текущие вложения сохраняются. Если передан пустой список,
      * все вложения удаляются.
      *
-     * Ограничения:
-     * - Есть особенности редактирования сообщений в диалогах с ботом, связанные со сроком давности:
-     *   - сообщения с кнопками `inline_keyboard` редактируются независимо от срока давности.
-     *   - остальные сообщения редактируются, если они отправлены менее 7 суток назад.
-     * - В групповых чатах сообщения, а в каналах посты редактируются независимо от срока давности.
+     * По документации МАКС сообщения и посты, отправленные ботом, можно отредактировать в течение 7 суток
+     * с момента отправки. По истечении срока запрос на редактирование возвращает ошибку `error.edit.timeout`.
+     * На 22.12.2026 сообщения с `inline_keyboard` в диалогах и сообщения бота в групповых чатах можно редактировать
+     * и после 7 суток.
      *
      * @param non-empty-string|Message|MessageBody $messageId Идентификатор редактируемого сообщения или поста
      *     (pattern: '^mid\.[a-zA-Z0-9_\-]+$'). Также можно передать объект {@see Message} или {@see MessageBody}.
-     * @param NewMessageBody|RawModel|non-empty-string $messageBody Обновлённое содержимое сообщения или поста.
+     * @param NewMessageBody|RawModel|string $messageBody Обновлённое содержимое сообщения или поста.
      * @throws SimpleQueryError Если запрос завершился ошибкой.
      * @link https://dev.max.ru/docs-api/methods/PUT/messages
      */
@@ -414,6 +437,34 @@ final class MaxApiClient
         $data = $this->httpClient->patch('/me/commands', $commands->jsonSerialize());
 
         return BotCommandsInfo::newFromData($data);
+    }
+
+    /**
+     * Редактирует отложенные сообщения и посты до момента запланированной отправки.
+     *
+     * Изменить время отправки сообщения можно в пределах 365 дней с момента его создания.
+     * При изменении времени отправки идентификатор сообщения меняется.
+     *
+     * @param non-empty-string|ScheduledMessage|MessageBody $messageId Идентификатор редактируемого отложенного
+     *     сообщения или поста (pattern: '^mid\.[a-zA-Z0-9_\-]+$').
+     *     Также можно передать объект {@see ScheduledMessage} или {@see MessageBody}.
+     * @param NewScheduledMessageBody|RawModel $messageBody Обновлённые данные отложенного сообщения или поста.
+     * @return ScheduledMessage Изменённое отложенное сообщение или пост.
+     * @link https://dev.max.ru/docs-api/methods/PUT/scheduled-messages/
+     */
+    public function editScheduledMessage(
+        string|ScheduledMessage|MessageBody $messageId,
+        NewScheduledMessageBody|RawModel $messageBody,
+    ): ScheduledMessage {
+        $messageId = self::extractMid($messageId, 'messageId');
+
+        $data = $this->httpClient->put(
+            '/scheduled-messages',
+            $messageBody->jsonSerialize(),
+            ['message_id' => $messageId],
+        );
+
+        return ScheduledMessage::newFromData($data);
     }
 
     /**
@@ -520,7 +571,7 @@ final class MaxApiClient
 
             $params = ['comment_ids' => implode(',', array_unique($commentIds))];
         } else {
-            self::validateInt('count', $count, 1, 100);
+            self::validateInt('count', $count, minimum: 1, maximum: 100);
 
             $params = ['count' => $count];
             self::addTimeRangeParams($params, $before, $after);
@@ -685,9 +736,9 @@ final class MaxApiClient
      *     (uniqueItems: true). Обязательный параметр, если не указан `$chatId`.
      * @param int|null $chatId Идентификатор группового чата, диалога или канала.
      *     Обязательный параметр, если не указан `$messageIds`.
-     * @param non-negative-int|null $before Запросить сообщения или посты до указанного времени
+     * @param non-negative-int|null $before Запросить сообщения или посты, отправленные до указанного времени
      *     (Unix-время в миллисекундах).
-     * @param non-negative-int|null $after Запросить сообщения или посты после указанного времени
+     * @param non-negative-int|null $after Запросить сообщения или посты, отправленные после указанного времени
      *     (Unix-время в миллисекундах).
      * @param int<1, 100> $count Максимальное количество сообщений или постов в ответе.
      * @return MessageList Список сообщений или постов.
@@ -796,6 +847,74 @@ final class MaxApiClient
     }
 
     /**
+     * Возвращает отложенное сообщение или пост по его идентификатору до момента запланированной отправки.
+     *
+     * @param non-empty-string|ScheduledMessage|MessageBody $messageId Идентификатор отложенного сообщения или поста
+     *     (pattern: '^mid\.[a-zA-Z0-9_\-]+$').
+     *     Также можно передать объект {@see ScheduledMessage} или {@see MessageBody}.
+     * @return ScheduledMessage Запрошенное отложенное сообщение или пост.
+     * @link https://dev.max.ru/docs-api/methods/GET/scheduled-messages/-messageId-/
+     */
+    public function getScheduledMessageById(string|ScheduledMessage|MessageBody $messageId): ScheduledMessage
+    {
+        $messageId = self::extractMid($messageId, 'messageId');
+
+        $data = $this->httpClient->get("/scheduled-messages/$messageId");
+
+        return ScheduledMessage::newFromData($data);
+    }
+
+    /**
+     * Возвращает отложенные сообщения или посты до момента запланированной отправки.
+     *
+     * Для запроса требуется `$chatId` или `$messageIds`. Метод возвращает сообщения из указанного
+     * чата или канала, только если бот в нём является администратором.
+     *
+     * При запросе по `$chatId` сообщения возвращаются по возрастанию запланированного времени отправки.
+     * При запросе по `$messageIds` сообщения возвращаются в порядке указанных идентификаторов.
+     *
+     * После отправки отложенного сообщения его идентификатор меняется.
+     *
+     * @param non-empty-array<non-empty-string>|null $messageIds Список идентификаторов отложенных сообщений
+     *     или постов (до 50). Обязательный параметр, если не указан `$chatId`.
+     * @param int|null $chatId Идентификатор чата или канала.
+     *     Обязательный параметр, если не указан `$messageIds`.
+     * @param non-negative-int|null $before Время, до которого будут запрошены сообщения или посты
+     *     (Unix-время в миллисекундах).
+     * @param non-negative-int|null $after Время, начиная с которого будут запрошены сообщения или посты
+     *     (Unix-время в миллисекундах).
+     * @param int<1, 100> $count Максимальное количество сообщений при выборке по чату (по умолчанию 50).
+     * @return ScheduledMessageList Список отложенных сообщений или постов.
+     * @link https://dev.max.ru/docs-api/methods/GET/scheduled-messages/
+     */
+    public function getScheduledMessages(
+        ?array $messageIds = null,
+        ?int $chatId = null,
+        ?int $before = null,
+        ?int $after = null,
+        int $count = 50,
+    ): ScheduledMessageList {
+        if ($messageIds !== null) {
+            self::validateArray('messageIds', $messageIds, minItems: 1, maxItems: 50);
+            foreach ($messageIds as $key => $messageId) {
+                self::validateMid("messageIds[$key]", $messageId);
+            }
+
+            $params = ['message_ids' => implode(',', array_unique($messageIds))];
+        } else {
+            self::validateNotNull('chatId', $chatId);
+            self::validateInt('count', $count, minimum: 1, maximum: 100);
+
+            $params = ['chat_id' => $chatId, 'count' => $count];
+            self::addTimeRangeParams($params, $before, $after);
+        }
+
+        $data = $this->httpClient->get('/scheduled-messages', $params);
+
+        return ScheduledMessageList::newFromData($data);
+    }
+
+    /**
      * Создаёт валидатор подписей с токеном доступа API-клиента.
      *
      * @throws AccessTokenException Если токен доступа не задан.
@@ -850,8 +969,8 @@ final class MaxApiClient
         ?int $marker = null,
         ?array $types = null,
     ): UpdateList {
-        self::validateInt('limit', $limit, 1, 1000);
-        self::validateInt('timeout', $timeout, 0, 90);
+        self::validateInt('limit', $limit, minimum: 1, maximum: 1000);
+        self::validateInt('timeout', $timeout, minimum: 0, maximum: 90);
 
         $params = [
             'limit' => $limit,
@@ -1070,7 +1189,7 @@ final class MaxApiClient
      * Отправляет сообщение или пост.
      *
      * Отправляет сообщение в диалог или групповой чат либо пост в канал. Возвращает информацию о созданном сообщении
-     * или посте. Необходимо указать только один из аргументов `$userId` и `$chatId`.
+     * или посте. Требуется указать только один из аргументов `$userId` и `$chatId`.
      *
      * Для отправки поста в канал бот должен быть администратором с правом {@see ChatAdminPermission::Write}.
      *
@@ -1116,22 +1235,9 @@ final class MaxApiClient
             $messageBody = new NewMessageBody($messageBody);
         }
 
-        $retryAttempts = $this->config->getAttachmentRetryAttempts();
-        do {
-            try {
-                $data = $this->httpClient->post('/messages', $messageBody->jsonSerialize(), $params);
+        $data = $this->postMessageWithAttachmentRetries('/messages', $messageBody, $params, __METHOD__);
 
-                return SendMessageResult::newFromData($data);
-            } catch (BadRequestException $e) {
-                if (!$retryAttempts || $e->getError()?->isAttachmentNotReady() !== true) {
-                    throw $e;
-                }
-                if ($this->exceptionLogger !== null) {
-                    ($this->exceptionLogger)(__METHOD__, $e);
-                }
-                usleep(array_shift($retryAttempts) * 1000);
-            }
-        } while (true);
+        return SendMessageResult::newFromData($data);
     }
 
     /**
@@ -1182,6 +1288,88 @@ final class MaxApiClient
         bool $disableLinkPreview = false,
     ): SendMessageResult {
         return $this->sendMessage($userId, null, $messageBody, $disableLinkPreview);
+    }
+
+    /**
+     * Отправляет отложенное сообщение в диалог, чат или канал.
+     *
+     * Требуется указать только один из аргументов `$userId` и `$chatId`.
+     * Сообщение можно отложить максимум на 365 дней.
+     *
+     * @param int|null $userId Идентификатор пользователя, которому будет отправлено сообщение.
+     * @param int|null $chatId Идентификатор чата или канала, куда будет отправлено сообщение или пост.
+     * @param NewScheduledMessageBody|RawModel $messageBody Содержимое и запланированное время отправки.
+     * @param bool $disableLinkPreview Если `true`, сервер не будет генерировать превью для ссылок
+     *     в тексте сообщения или поста.
+     * @return SendScheduledMessageResult Информация о созданном отложенном сообщении или посте.
+     * @throws ForbiddenException Если отправка запрещена.
+     * @link https://dev.max.ru/docs-api/methods/POST/scheduled-messages/
+     */
+    public function sendScheduledMessage(
+        ?int $userId,
+        ?int $chatId,
+        NewScheduledMessageBody|RawModel $messageBody,
+        bool $disableLinkPreview = false,
+    ): SendScheduledMessageResult {
+        if ($userId !== null && $chatId !== null) {
+            throw new RequiredArgumentsException('Only one of the arguments (userId, chatId) must be non-null.');
+        }
+        if ($chatId !== null) {
+            $params = ['chat_id' => $chatId];
+        } else {
+            self::validateNotNull('userId', $userId);
+
+            $params = ['user_id' => $userId];
+        }
+        if ($disableLinkPreview) {
+            $params['disable_link_preview'] = 'true';
+        }
+
+        $data = $this->postMessageWithAttachmentRetries(
+            '/scheduled-messages',
+            $messageBody,
+            $params,
+            __METHOD__,
+        );
+
+        return SendScheduledMessageResult::newFromData($data);
+    }
+
+    /**
+     * Отправляет отложенное сообщение в чат или пост в канал.
+     *
+     * @param int $chatId Идентификатор чата или канала, куда будет отправлено сообщение или пост.
+     * @param NewScheduledMessageBody|RawModel $messageBody Содержимое и запланированное время отправки.
+     * @param bool $disableLinkPreview Если `true`, сервер не будет генерировать превью для ссылок
+     *     в тексте сообщения или поста.
+     * @return SendScheduledMessageResult Информация о созданном отложенном сообщении или посте.
+     * @throws ForbiddenException Если отправка запрещена.
+     * @see self::sendScheduledMessage()
+     */
+    public function sendScheduledMessageToChat(
+        int $chatId,
+        NewScheduledMessageBody|RawModel $messageBody,
+        bool $disableLinkPreview = false,
+    ): SendScheduledMessageResult {
+        return $this->sendScheduledMessage(null, $chatId, $messageBody, $disableLinkPreview);
+    }
+
+    /**
+     * Отправляет отложенное сообщение в диалог с пользователем.
+     *
+     * @param int $userId Идентификатор пользователя, которому будет отправлено сообщение.
+     * @param NewScheduledMessageBody|RawModel $messageBody Содержимое и запланированное время отправки.
+     * @param bool $disableLinkPreview Если `true`, сервер не будет генерировать превью для ссылок в тексте сообщения.
+     * @return SendScheduledMessageResult Информация о созданном отложенном сообщении.
+     * @throws ForbiddenException Если отправка запрещена.
+     * @see self::sendScheduledMessage()
+     */
+    public function sendScheduledMessageToUser(
+        int $userId,
+        NewScheduledMessageBody|RawModel $messageBody,
+        bool $disableLinkPreview = false,
+    ): SendScheduledMessageResult {
+        return $this->sendScheduledMessage($userId, null, $messageBody, $disableLinkPreview);
     }
 
     /**
@@ -1268,7 +1456,7 @@ final class MaxApiClient
      *
      * Позволяет проверить, что пользователь поделился номером телефона, привязанным к его профилю в МАКС.
      *
-     * Если проверка прошла успешно, вы можете получить номер телефона следующим способом:
+     * После успешной проверки номер телефона можно получить следующим способом:
      * ```
      * $phones = $payload->getPhones();
      * ```
@@ -1297,12 +1485,12 @@ final class MaxApiClient
     private static function addTimeRangeParams(array &$params, ?int $before, ?int $after): void
     {
         if ($before !== null) {
-            self::validateInt('before', $before, 0);
+            self::validateInt('before', $before, minimum: 0);
 
             $params['before'] = $before;
         }
         if ($after !== null) {
-            self::validateInt('after', $after, 0);
+            self::validateInt('after', $after, minimum: 0);
 
             $params['after'] = $after;
         }
@@ -1340,5 +1528,32 @@ final class MaxApiClient
         self::validateMid($argumentName, $id);
 
         return $id;
+    }
+
+    /**
+     * @param non-empty-string $path
+     * @param array<string, string|int> $params
+     * @param non-empty-string $method
+     */
+    private function postMessageWithAttachmentRetries(
+        string $path,
+        NewMessageBody|NewScheduledMessageBody|RawModel $messageBody,
+        array $params,
+        string $method,
+    ): array {
+        $retryAttempts = $this->config->getAttachmentRetryAttempts();
+        do {
+            try {
+                return $this->httpClient->post($path, $messageBody->jsonSerialize(), $params);
+            } catch (BadRequestException $e) {
+                if (!$retryAttempts || $e->getError()?->isAttachmentNotReady() !== true) {
+                    throw $e;
+                }
+                if ($this->exceptionLogger !== null) {
+                    ($this->exceptionLogger)($method, $e);
+                }
+                usleep(array_shift($retryAttempts) * 1000);
+            }
+        } while (true);
     }
 }

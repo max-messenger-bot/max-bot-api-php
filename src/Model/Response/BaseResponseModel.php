@@ -105,8 +105,8 @@ abstract class BaseResponseModel implements ModelInterface
     /**
      * Создаёт модель, если данные ответа переданы.
      *
-     * @param array|null $data Данные ответа API или `null`.
-     * @return static|null Созданная модель или `null`.
+     * @param array|null $data Данные ответа API.
+     * @return static|null Созданная модель.
      */
     public static function newFromNullableData(?array $data): ?static
     {

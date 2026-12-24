@@ -17,15 +17,15 @@ class Error extends BaseResponseModel
     /**
      * @var array{
      *     error?: string,
-     *     code: non-empty-string,
-     *     message: string
+     *     code: string,
+     *     message?: string
      * }
      * @psalm-suppress PropertyNotSetInConstructor, NonInvariantDocblockPropertyType
      */
     protected readonly array $data;
 
     /**
-     * @return non-empty-string Код ошибки.
+     * @return string Код ошибки.
      */
     public function getCode(): string
     {
@@ -33,7 +33,7 @@ class Error extends BaseResponseModel
     }
 
     /**
-     * @return string|null Ошибка.
+     * @return string|null Текст ошибки.
      */
     public function getError(): ?string
     {
@@ -41,11 +41,11 @@ class Error extends BaseResponseModel
     }
 
     /**
-     * @return string Читаемое описание ошибки.
+     * @return string|null Читаемое описание ошибки.
      */
-    public function getMessage(): string
+    public function getMessage(): ?string
     {
-        return $this->data['message'];
+        return $this->data['message'] ?? null;
     }
 
     /**
@@ -53,18 +53,18 @@ class Error extends BaseResponseModel
      */
     public function isAttachmentNotReady(): bool
     {
-        return $this->getCode() === 'attachment.not.ready'
-            || str_contains($this->getMessage(), 'attachment.file.not.processed');
+        return $this->data['code'] === 'attachment.not.ready'
+            || str_contains($this->data['message'] ?? '', 'attachment.file.not.processed');
     }
 
     /**
-     * @return bool Содержит ли ответ код и сообщение об ошибке ожидаемых типов.
+     * @return bool Содержит ли ответ строковый код и, если передано, строковое сообщение об ошибке.
      */
     public function isValid(): bool
     {
+        // Явный null в message допустим: HTTP-исключение сохранит код ошибки без описания.
         /** @psalm-suppress RedundantConditionGivenDocblockType */
-        return isset($this->data['code'], $this->data['message'])
-            && is_string($this->data['code'])
-            && is_string($this->data['message']);
+        return is_string($this->data['code'] ?? null)
+            && is_string($this->data['message'] ?? '');
     }
 }

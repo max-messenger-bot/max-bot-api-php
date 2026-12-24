@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace MaxMessenger\Bot\Tests\Unit\Model\Response;
 
+use Codeception\Attribute\DataProvider;
 use Codeception\Test\Unit;
 use MaxMessenger\Bot\Model\Enum\AttachmentType;
 use MaxMessenger\Bot\Model\Response\Attachment;
@@ -21,6 +22,7 @@ final class AttachmentTest extends Unit
 {
     /**
      * @return iterable<string, array{array<string, mixed>, class-string<Attachment>, AttachmentType}>
+     * @psalm-suppress PossiblyUnusedMethod Codeception вызывает метод через DataProvider.
      */
     public static function attachments(): iterable
     {
@@ -77,8 +79,8 @@ final class AttachmentTest extends Unit
     /**
      * @param array<string, mixed> $data
      * @param class-string<Attachment> $class
-     * @dataProvider attachments
      */
+    #[DataProvider('attachments')]
     public function testNewFromDataCreatesAttachmentByType(array $data, string $class, AttachmentType $type): void
     {
         $attachment = Attachment::newFromData($data);

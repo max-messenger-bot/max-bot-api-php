@@ -53,8 +53,8 @@ class User extends BaseResponseModel
      */
     public function getFullName(): string
     {
-        $firstName = $this->getFirstName();
-        $lastName = $this->getLastName();
+        $firstName = $this->data['first_name'];
+        $lastName = $this->data['last_name'] ?? null;
 
         return $lastName !== null && $lastName !== ''
             ? sprintf('%s %s', $firstName, $lastName)
@@ -68,7 +68,7 @@ class User extends BaseResponseModel
     {
         return sprintf(
             '<a href="max://user/%d">%s</a>',
-            $this->getUserId(),
+            $this->data['user_id'],
             htmlspecialchars($this->getFullName(), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'),
         );
     }
@@ -118,7 +118,7 @@ class User extends BaseResponseModel
             '>' => '\\>',
         ]);
 
-        return sprintf('[%s](max://user/%d)', $name, $this->getUserId());
+        return sprintf('[%s](max://user/%d)', $name, $this->data['user_id']);
     }
 
     /**

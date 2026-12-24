@@ -10,10 +10,12 @@ use MaxMessenger\Bot\MaxBot\Event\DialogClearedEvent;
 use MaxMessenger\Bot\MaxBot\Event\DialogMutedEvent;
 use MaxMessenger\Bot\MaxBot\Event\DialogRemovedEvent;
 use MaxMessenger\Bot\MaxBot\Event\DialogUnmutedEvent;
+use MaxMessenger\Bot\Model\Enum\ChatType;
 use MaxMessenger\Bot\Model\Enum\MarkupElementType;
 use MaxMessenger\Bot\Model\Enum\TextFormat;
 use MaxMessenger\Bot\Model\Enum\UpdateType;
 use MaxMessenger\Bot\Model\Request\NewMessageBody;
+use MaxMessenger\Bot\Tests\Manual\Support\ChatResponseCheck;
 use MaxMessenger\Bot\Tests\Manual\Support\Console;
 use MaxMessenger\Bot\Tests\Manual\Support\ManualEnvironment;
 use MaxMessenger\Bot\Tests\Manual\Support\ManualTestReport;
@@ -28,6 +30,7 @@ use function sprintf;
 /**
  * Список тестов:
  * - Определение пользователя теста.
+ * - Список полей информации о личном диалоге.
  * - Событие отключения уведомлений в диалоге.
  * - Событие включения уведомлений в диалоге.
  * - Событие очистки диалога.
@@ -40,6 +43,7 @@ use function sprintf;
  * Используемые методы API:
  * - getSubscriptions
  * - getMyInfo
+ * - getChat (тестируется)
  * - getUpdates
  * - sendMessageToUser (тестируется)
  * - sendMessage (тестируется)
@@ -66,12 +70,19 @@ if (in_array('--help', $argv, true)) {
 }
 
 ManualEnvironment::initializeExceptionHandler();
-Max::apiClient();
+$client = Max::apiClient();
 
 // Определение пользователя теста по сообщению в личном диалоге.
 Max::startDialogTest();
 $dialogId = Max::getTestDialogId();
 Console::success('Определение пользователя теста прошло успешно.');
+
+// Проверка информации о личном диалоге.
+$dialog = $client->getChat($dialogId);
+Console::json($dialog->getRawData());
+if (ChatResponseCheck::check($dialog, ChatType::Dialog)) {
+    Console::success('Информация о диалоге проверена.');
+}
 
 // Проверка события отключения уведомлений.
 Max::instruction('Отключите уведомления в диалоге с ботом.');
@@ -92,7 +103,7 @@ Max::waitForEvent([UpdateType::DialogCleared], $validator);
 Console::success('Событие очистки диалога получено.');
 
 // Проверка события остановки бота.
-Max::instruction('Остановите бота через настройки MAX, потом снова запустите бота кнопкой «Начать».');
+Max::instruction('Остановите бота через настройки МАКС, потом снова запустите бота кнопкой «Начать».');
 $validator = static fn(BotStoppedEvent $event): bool => $event->getChatId() === $dialogId;
 Max::waitForEvent([UpdateType::BotStopped], $validator);
 Console::success('Событие остановки бота получено.');

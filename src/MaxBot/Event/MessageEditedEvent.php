@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace MaxMessenger\Bot\MaxBot\Event;
 
 use MaxMessenger\Bot\Model\Enum\ChatAdminPermission;
-use MaxMessenger\Bot\Model\Response\Message;
 use MaxMessenger\Bot\Model\Response\MessageEditedUpdate;
 
 /**
@@ -19,12 +18,4 @@ use MaxMessenger\Bot\Model\Response\MessageEditedUpdate;
 final class MessageEditedEvent extends BaseEvent
 {
     use MessageEventTrait;
-
-    /**
-     * @return Message Отредактированное сообщение.
-     */
-    public function getMessage(): Message
-    {
-        return $this->update->getMessage();
-    }
 }

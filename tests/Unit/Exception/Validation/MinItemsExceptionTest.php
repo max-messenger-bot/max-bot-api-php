@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace MaxMessenger\Bot\Tests\Unit\Exception\Validation;
 
+use Codeception\Attribute\DataProvider;
 use Codeception\Test\Unit;
 use MaxMessenger\Bot\Exception\Validation\MinItemsException;
 use MaxMessenger\Bot\Exception\Validation\ValidationException;
@@ -12,6 +13,7 @@ final class MinItemsExceptionTest extends Unit
 {
     /**
      * @return iterable<string, array{int, int, string}>
+     * @psalm-suppress PossiblyUnusedMethod Codeception вызывает метод через DataProvider.
      */
     public static function messages(): iterable
     {
@@ -37,9 +39,7 @@ final class MinItemsExceptionTest extends Unit
         self::assertInstanceOf(ValidationException::class, new MinItemsException('items', 0, 1));
     }
 
-    /**
-     * @dataProvider messages
-     */
+    #[DataProvider('messages')]
     public function testMessage(int $countItems, int $minItems, string $expected): void
     {
         $exception = new MinItemsException('items', $countItems, $minItems);

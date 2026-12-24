@@ -40,7 +40,7 @@ class OpenAppButton extends Button
     }
 
     /**
-     * @return non-empty-string|null Публичное имя (username) бота, чьё мини-приложение надо запустить.
+     * @return non-empty-string|null Публичное имя (username) бота или ссылка на него для запуска мини-приложения.
      */
     public function getWebApp(): ?string
     {

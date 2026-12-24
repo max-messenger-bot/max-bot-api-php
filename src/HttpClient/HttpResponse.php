@@ -44,7 +44,7 @@ final readonly class HttpResponse implements HttpResponseInterface
 
     /**
      * @param string $name Имя заголовка без учёта регистра.
-     * @return string|null Первое значение заголовка или `null`, если заголовка нет.
+     * @return string|null Первое значение заголовка.
      */
     public function getFirstHeader(string $name): ?string
     {

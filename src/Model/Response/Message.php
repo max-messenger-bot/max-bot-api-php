@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace MaxMessenger\Bot\Model\Response;
 
 use DateTimeImmutable;
+use MaxMessenger\Bot\MaxApiClient;
 
 /**
  * Сообщение в чате или пост в канале.
@@ -12,6 +13,9 @@ use DateTimeImmutable;
  * Содержит общую информацию о сообщении в чате или посте в канале: данные об отправителе и получателе,
  * время создания сообщения, содержимое (текст и вложения), контекст связи с другими сообщениями
  * (ответ или пересылка), а также публичную ссылку и статистику для постов в каналах.
+ *
+ * Возвращается, например, при получении списка сообщений ({@see MaxApiClient::getMessages()})
+ * или закреплённого сообщения ({@see MaxApiClient::getPinnedMessage()}).
  *
  * @link https://dev.max.ru/docs-api/objects/Message
  */
@@ -68,7 +72,7 @@ class Message extends BaseResponseModel
 
     /**
      * @return User|null Отправитель сообщения: пользователь или бот.
-     *     Может быть `null`, если сообщение было опубликовано от имени канала.
+     *     Возвращает `null` для публикаций в каналах.
      */
     public function getSender(): ?User
     {
@@ -113,8 +117,8 @@ class Message extends BaseResponseModel
     }
 
     /**
-     * @return non-empty-string|null Публичная ссылка на сообщение или пост в канале.
-     *     Может отсутствовать для диалогов и непубличных чатов или каналов.
+     * @return non-empty-string|null Публичная ссылка на пост в канале.
+     *     Отсутствует для диалогов и групповых чатов.
      */
     public function getUrl(): ?string
     {

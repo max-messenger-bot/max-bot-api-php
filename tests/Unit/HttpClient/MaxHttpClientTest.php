@@ -200,6 +200,22 @@ final class MaxHttpClientTest extends Unit
         }
     }
 
+    public function testDoRequestThrowsHttpExceptionWithEmptyErrorCodeAndNoMessage(): void
+    {
+        $mockHttpClient = $this->createMockHttpClient(
+            fn(): HttpResponse => $this->createResponse(400, '{"code":""}'),
+        );
+        $client = new MaxHttpClient($this->createMockConfig(mockHttpClient: $mockHttpClient));
+
+        try {
+            $client->get('/me');
+            self::fail('Expected exception was not thrown');
+        } catch (BadRequestException $e) {
+            self::assertSame('', $e->getError()?->getCode());
+            self::assertSame('HTTP error 400', $e->getMessage());
+        }
+    }
+
     public function testDoRequestThrowsHttpExceptionWithoutErrorForUnparsableBody(): void
     {
         $mockHttpClient = $this->createMockHttpClient(

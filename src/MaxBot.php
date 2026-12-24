@@ -34,6 +34,10 @@ use MaxMessenger\Bot\MaxBot\Event\MessageCallbackEvent;
 use MaxMessenger\Bot\MaxBot\Event\MessageCreatedEvent;
 use MaxMessenger\Bot\MaxBot\Event\MessageEditedEvent;
 use MaxMessenger\Bot\MaxBot\Event\MessageRemovedEvent;
+use MaxMessenger\Bot\MaxBot\Event\ScheduledMessageCreatedEvent;
+use MaxMessenger\Bot\MaxBot\Event\ScheduledMessageEditedEvent;
+use MaxMessenger\Bot\MaxBot\Event\ScheduledMessageFailedEvent;
+use MaxMessenger\Bot\MaxBot\Event\ScheduledMessageRemovedEvent;
 use MaxMessenger\Bot\MaxBot\Event\UnknownEvent;
 use MaxMessenger\Bot\MaxBot\Event\UserAddedToChatEvent;
 use MaxMessenger\Bot\MaxBot\Event\UserRemovedFromChatEvent;
@@ -590,6 +594,58 @@ final class MaxBot
     }
 
     /**
+     * Регистрирует обработчик создания отложенного сообщения или поста.
+     *
+     * @param Closure(ScheduledMessageCreatedEvent $event): (bool|void) $handler Обработчик события.
+     * @return $this
+     */
+    public function onScheduledMessageCreated(Closure $handler): static
+    {
+        $this->eventHandlers[ScheduledMessageCreatedEvent::class][] = $handler;
+
+        return $this;
+    }
+
+    /**
+     * Регистрирует обработчик редактирования отложенного сообщения или поста.
+     *
+     * @param Closure(ScheduledMessageEditedEvent $event): (bool|void) $handler Обработчик события.
+     * @return $this
+     */
+    public function onScheduledMessageEdited(Closure $handler): static
+    {
+        $this->eventHandlers[ScheduledMessageEditedEvent::class][] = $handler;
+
+        return $this;
+    }
+
+    /**
+     * Регистрирует обработчик ошибки отправки отложенного сообщения или поста.
+     *
+     * @param Closure(ScheduledMessageFailedEvent $event): (bool|void) $handler Обработчик события.
+     * @return $this
+     */
+    public function onScheduledMessageFailed(Closure $handler): static
+    {
+        $this->eventHandlers[ScheduledMessageFailedEvent::class][] = $handler;
+
+        return $this;
+    }
+
+    /**
+     * Регистрирует обработчик удаления отложенного сообщения или поста.
+     *
+     * @param Closure(ScheduledMessageRemovedEvent $event): (bool|void) $handler Обработчик события.
+     * @return $this
+     */
+    public function onScheduledMessageRemoved(Closure $handler): static
+    {
+        $this->eventHandlers[ScheduledMessageRemovedEvent::class][] = $handler;
+
+        return $this;
+    }
+
+    /**
      * Регистрирует обработчик обновления неизвестного типа.
      *
      * @param Closure(UnknownEvent $event): (bool|void) $handler Обработчик события.
@@ -674,7 +730,7 @@ final class MaxBot
             $dependencies = [];
             foreach ($method->getAttributes(RegisterAfter::class) as $attribute) {
                 $dependency = $attribute->newInstance()->method;
-                /** @psalm-suppress DocblockTypeContradiction */
+                /** @psalm-suppress TypeDoesNotContainType */
                 if ($dependency === '') {
                     throw new HandlerConfigurationException(
                         'RegisterAfter on ' . $method->getName() . '() requires a non-empty method name.',

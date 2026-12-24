@@ -3,11 +3,31 @@
 Патч-релизы могут менять публичные методы SDK, если это необходимо для адаптации к уже изменившемуся контракту API MAX.
 Если потребителям SDK нужно изменить свой код, это указывается в записи о выпуске.
 
-## Не выпущено
+## 1.3.0
 
+- В `MaxApiClient` добавлены методы `sendScheduledMessage()`, `sendScheduledMessageToChat()`,
+  `sendScheduledMessageToUser()`, `getScheduledMessageById()`, `getScheduledMessages()`, `editScheduledMessage()`
+  и `deleteScheduledMessage()`.
+- Добавлен класс `CreatedMessage`. `MessageCreatedUpdate::getMessage()` теперь возвращает `CreatedMessage`.
+- Добавлены модели `NewScheduledMessageBody`, `ScheduledMessage`, `ScheduledMessageList` и `SendScheduledMessageResult`.
+- Добавлены модели обновлений `ScheduledMessageCreatedUpdate`, `ScheduledMessageEditedUpdate`,
+  `ScheduledMessageFailedUpdate` и `ScheduledMessageRemovedUpdate`.
+- Добавлены события `ScheduledMessageCreatedEvent`, `ScheduledMessageEditedEvent`, `ScheduledMessageFailedEvent`
+  и `ScheduledMessageRemovedEvent`.
+- В `MaxBot` добавлены методы `onScheduledMessageCreated()`, `onScheduledMessageEdited()`,
+  `onScheduledMessageFailed()` и `onScheduledMessageRemoved()`.
+- Добавлены атрибуты `#[OnScheduledMessageCreated]`, `#[OnScheduledMessageEdited]`, `#[OnScheduledMessageFailed]`
+  и `#[OnScheduledMessageRemoved]`.
+- Добавлен класс поддержки `MessageIdParser`.
 - В `MaxApiConfig` добавлена поддержка фабрик HTTP-клиентов.
 - Поле `user_id` в `CommentRemovedUpdate` стало необязательным. Методы `CommentRemovedUpdate::getUserId()` и
   `CommentRemovedEvent::getUserId()` теперь возвращают `?int`.
+- Поле `message` в модели `Error` стало необязательным. Метод `Error::getMessage()` теперь возвращает `?string`.
+- Добавлен метод `Chat::getReactionsSettings()` для получения настроек реакций в чате или канале.
+- Добавлен метод `MessageCreatedEvent::getScheduledMid()` для получения идентификатора отложенного сообщения.
+- Добавлены методы `MessageCreatedEvent::editMessage()` и `MessageEditedEvent::editMessage()` для постов,
+  `MessageCallbackEvent::editMessage()` — для сообщения или поста с нажатой кнопкой.
+- Параметр `$notification` метода `CallbackAnswer::setNotification()` должен быть непустой строкой.
 
 ## 1.2.1
 
@@ -44,9 +64,9 @@
 
 ## 1.1.2
 
-- В связи с тем, что с 10.12.2026 MAX перестанет передавать поле `user` в событиях `bot_added` и `bot_removed`,
+- В связи с тем, что с 10.12.2026 МАКС перестанет передавать поле `user` в событиях `bot_added` и `bot_removed`,
   методы `getUser()` соответствующих моделей и событий, а также `getUserId()` событий помечены как устаревшие.
-  **Несовместимое изменение:** из `BotAddedToChatEvent` и `BotRemovedFromChatEvent` удалён метод `sendMessageToUser()`.
+- **Несовместимое изменение:** из `BotAddedToChatEvent` и `BotRemovedFromChatEvent` удалён метод `sendMessageToUser()`.
 - Уточнена документация об отображении списка команд бота и причинах ответа HTTP 403.
 
 ## 1.1.1

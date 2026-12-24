@@ -28,7 +28,7 @@ class CommentRemovedUpdate extends Update
     protected readonly array $data;
 
     /**
-     * @return int Идентификатор чата, где комментарий был удалён.
+     * @return int Идентификатор канала, в котором удалён комментарий.
      */
     public function getChatId(): int
     {
@@ -44,7 +44,7 @@ class CommentRemovedUpdate extends Update
     }
 
     /**
-     * @return non-empty-string|null Идентификатор поста в канале, если он передан.
+     * @return non-empty-string|null Идентификатор поста в канале.
      */
     public function getPostId(): ?string
     {
@@ -61,7 +61,7 @@ class CommentRemovedUpdate extends Update
 
     /**
      * @return int|null Идентификатор пользователя, удалившего комментарий.
-     *     Поле `user_id` может отсутствовать, если комментарий был написан от имени канала.
+     *     Может отсутствовать, если комментарий был написан от имени канала.
      */
     public function getUserId(): ?int
     {

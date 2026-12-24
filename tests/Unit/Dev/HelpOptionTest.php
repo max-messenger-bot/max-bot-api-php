@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace MaxMessenger\Bot\Tests\Unit\Dev;
 
+use Codeception\Attribute\DataProvider;
 use Codeception\Test\Unit;
 
 use function dirname;
@@ -23,8 +24,8 @@ final class HelpOptionTest extends Unit
     /**
      * @param non-empty-string $tool
      * @param non-empty-string $option
-     * @dataProvider tools
      */
+    #[DataProvider('tools')]
     public function testPrintsHelpAndExits(string $tool, string $option): void
     {
         $script = dirname(__DIR__, 3) . '/bin/' . $tool . '.php';
@@ -49,6 +50,7 @@ final class HelpOptionTest extends Unit
 
     /**
      * @return iterable<string, array{non-empty-string, non-empty-string}> Утилита и ключ справки.
+     * @psalm-suppress PossiblyUnusedMethod Codeception вызывает метод через DataProvider.
      */
     public static function tools(): iterable
     {

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace MaxMessenger\Bot\Tests\Unit\MaxBot;
 
+use Codeception\Attribute\DataProvider;
 use Codeception\Test\Unit;
 use MaxMessenger\Bot\Contract\BotConfiguratorInterface;
 use MaxMessenger\Bot\Exception\MaxBot\HandlerConfigurationException;
@@ -35,6 +36,10 @@ use MaxMessenger\Bot\MaxBot\Attribute\OnMessageCreated;
 use MaxMessenger\Bot\MaxBot\Attribute\OnMessageEdited;
 use MaxMessenger\Bot\MaxBot\Attribute\OnMessageRemoved;
 use MaxMessenger\Bot\MaxBot\Attribute\OnPrepare;
+use MaxMessenger\Bot\MaxBot\Attribute\OnScheduledMessageCreated;
+use MaxMessenger\Bot\MaxBot\Attribute\OnScheduledMessageEdited;
+use MaxMessenger\Bot\MaxBot\Attribute\OnScheduledMessageFailed;
+use MaxMessenger\Bot\MaxBot\Attribute\OnScheduledMessageRemoved;
 use MaxMessenger\Bot\MaxBot\Attribute\OnSelfContact;
 use MaxMessenger\Bot\MaxBot\Attribute\OnUnknown;
 use MaxMessenger\Bot\MaxBot\Attribute\OnUserAddedToChat;
@@ -44,6 +49,10 @@ use MaxMessenger\Bot\MaxBot\Event\BaseEvent;
 use MaxMessenger\Bot\MaxBot\Event\MessageCallbackEvent;
 use MaxMessenger\Bot\MaxBot\Event\MessageCreatedEvent;
 use MaxMessenger\Bot\MaxBot\Event\MessageEditedEvent;
+use MaxMessenger\Bot\MaxBot\Event\ScheduledMessageCreatedEvent;
+use MaxMessenger\Bot\MaxBot\Event\ScheduledMessageEditedEvent;
+use MaxMessenger\Bot\MaxBot\Event\ScheduledMessageFailedEvent;
+use MaxMessenger\Bot\MaxBot\Event\ScheduledMessageRemovedEvent;
 use MaxMessenger\Bot\MaxBot\HandlerListType;
 use MaxMessenger\Bot\Model\Enum\UpdateType;
 use MaxMessenger\Bot\Model\Response\Update;
@@ -58,14 +67,22 @@ use Throwable;
 final class AttributeHandlersTest extends Unit
 {
     /**
-     * @return iterable<string, array{string}>
+     * @return iterable<string, array{string, class-string<BaseEvent>}>
+     * @psalm-suppress PossiblyUnusedMethod Codeception вызывает метод через DataProvider.
      */
     public static function eventRegistrars(): iterable
     {
+        $scheduledEvents = [
+            UpdateType::ScheduledMessageCreated->value => ScheduledMessageCreatedEvent::class,
+            UpdateType::ScheduledMessageEdited->value => ScheduledMessageEditedEvent::class,
+            UpdateType::ScheduledMessageFailed->value => ScheduledMessageFailedEvent::class,
+            UpdateType::ScheduledMessageRemoved->value => ScheduledMessageRemovedEvent::class,
+        ];
+
         foreach (UpdateType::cases() as $type) {
-            yield $type->value => [$type->value];
+            yield $type->value => [$type->value, $scheduledEvents[$type->value] ?? BaseEvent::class];
         }
-        yield 'unknown' => ['something_unknown'];
+        yield 'unknown' => ['something_unknown', BaseEvent::class];
     }
 
     public function testCommandsAndCallbacksReceiveArguments(): void
@@ -233,9 +250,10 @@ final class AttributeHandlersTest extends Unit
     }
 
     /**
-     * @dataProvider eventRegistrars
+     * @param class-string<BaseEvent> $eventClass Ожидаемый класс события.
      */
-    public function testEventAttributes(string $type): void
+    #[DataProvider('eventRegistrars')]
+    public function testEventAttributes(string $type, string $eventClass): void
     {
         $handlers = new class {
             /**
@@ -260,6 +278,10 @@ final class AttributeHandlersTest extends Unit
             #[OnMessageCreated]
             #[OnMessageEdited]
             #[OnMessageRemoved]
+            #[OnScheduledMessageCreated]
+            #[OnScheduledMessageEdited]
+            #[OnScheduledMessageFailed]
+            #[OnScheduledMessageRemoved]
             #[OnUnknown]
             #[OnUserAddedToChat]
             #[OnUserRemovedFromChat]
@@ -296,7 +318,7 @@ final class AttributeHandlersTest extends Unit
 
         self::assertSame($bot, $bot->registerHandlers($handlers));
         self::assertTrue($bot->handleUpdate($update));
-        self::assertInstanceOf(BaseEvent::class, $handlers->event);
+        self::assertInstanceOf($eventClass, $handlers->event);
         self::assertSame($update, $handlers->event->update);
         self::assertSame(HandlerListType::Event, $handlers->event->handledIn);
     }

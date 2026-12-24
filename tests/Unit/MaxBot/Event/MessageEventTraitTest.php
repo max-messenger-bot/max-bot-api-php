@@ -6,11 +6,13 @@ namespace MaxMessenger\Bot\Tests\Unit\MaxBot\Event;
 
 use Codeception\Test\Unit;
 use MaxMessenger\Bot\Exception\AccessTokenException;
+use MaxMessenger\Bot\Exception\ActionProhibited;
 use MaxMessenger\Bot\Exception\MaxBot\Event\SenderUnknownException;
 use MaxMessenger\Bot\MaxApiClient;
 use MaxMessenger\Bot\MaxApiConfig;
 use MaxMessenger\Bot\MaxBot\Event\BaseEvent;
 use MaxMessenger\Bot\MaxBot\Event\MessageCreatedEvent;
+use MaxMessenger\Bot\MaxBot\Event\MessageEditedEvent;
 use MaxMessenger\Bot\MaxBot\Event\MessageEventTrait;
 use MaxMessenger\Bot\Model\Enum\SenderAction;
 use MaxMessenger\Bot\Model\Response\ContactAttachment;
@@ -38,6 +40,73 @@ final class MessageEventTraitTest extends Unit
         self::assertSame('delete', $call['method']);
         self::assertSame('/messages', $call['path']);
         self::assertSame(['message_id' => 'mid.1'], $call['query']);
+    }
+
+    public function testEditMessageCanClearText(): void
+    {
+        $http = new FakeMaxHttpClient(['success' => true]);
+        $event = $this->createEvent(
+            $http,
+            attachments: [['type' => 'location', 'latitude' => 1.5, 'longitude' => 2.5]],
+            chatType: 'channel',
+        );
+
+        $event->editMessage('');
+
+        $call = $http->lastCall();
+        self::assertNotNull($call);
+        self::assertSame('put', $call['method']);
+        self::assertSame('/messages', $call['path']);
+        self::assertSame(['message_id' => 'mid.1'], $call['query']);
+        self::assertSame(['text' => '', 'notify' => true], (array) $call['body']);
+    }
+
+    public function testEditMessageFromEditedChannelPost(): void
+    {
+        $http = new FakeMaxHttpClient(['success' => true]);
+        $client = new MaxApiClient(new FakeMaxApiConfig(), httpClient: $http);
+        $message = $this->createEvent(chatType: 'channel')->getMessage();
+        $update = Update::newFromData([
+            'update_type' => 'message_edited',
+            'timestamp' => 1_700_000_000_000,
+            'message' => $message->getRawData(),
+        ]);
+        $event = BaseEvent::new($update, $client, []);
+        self::assertInstanceOf(MessageEditedEvent::class, $event);
+
+        $event->editMessage('Обновлено');
+
+        $call = $http->lastCall();
+        self::assertNotNull($call);
+        self::assertSame('put', $call['method']);
+        self::assertSame('/messages', $call['path']);
+        self::assertSame(['message_id' => 'mid.1'], $call['query']);
+    }
+
+    public function testEditMessageInChannel(): void
+    {
+        $http = new FakeMaxHttpClient(['success' => true]);
+        $this->createEvent($http, chatType: 'channel')->editMessage('Обновлено');
+
+        $call = $http->lastCall();
+        self::assertNotNull($call);
+        self::assertSame('put', $call['method']);
+        self::assertSame('/messages', $call['path']);
+        self::assertSame(['message_id' => 'mid.1'], $call['query']);
+        self::assertSame('Обновлено', ((array) $call['body'])['text']);
+    }
+
+    public function testEditMessageOutsideChannel(): void
+    {
+        $http = new FakeMaxHttpClient();
+        $event = $this->createEvent($http);
+        $this->expectException(ActionProhibited::class);
+
+        try {
+            $event->editMessage('Обновлено');
+        } finally {
+            self::assertSame([], $http->calls);
+        }
     }
 
     public function testForwardToChat(): void
@@ -87,6 +156,15 @@ final class MessageEventTraitTest extends Unit
         self::assertInstanceOf(ContactAttachment::class, $event->getContactAttachment());
         self::assertTrue($event->isContact());
         self::assertTrue($event->isSelfContact());
+    }
+
+    public function testGetScheduledMid(): void
+    {
+        $event = $this->createEvent(scheduledMid: 'mid.scheduled');
+
+        self::assertSame('mid.scheduled', $event->getScheduledMid());
+        self::assertSame('mid.1', $event->getMessage()->getBody()->getMid());
+        self::assertNull($this->createEvent()->getScheduledMid());
     }
 
     public function testIsContactWithoutContact(): void
@@ -305,6 +383,8 @@ final class MessageEventTraitTest extends Unit
         ?FakeMaxHttpClient $http = null,
         array $attachments = [],
         ?MaxApiClient $apiClient = null,
+        string $chatType = 'dialog',
+        ?string $scheduledMid = null,
     ): MessageCreatedEvent {
         $client = $apiClient ?? new MaxApiClient(new FakeMaxApiConfig(), httpClient: $http ?? new FakeMaxHttpClient());
         $data = [
@@ -312,13 +392,16 @@ final class MessageEventTraitTest extends Unit
             'timestamp' => 1_700_000_000_000,
             'message' => [
                 'sender' => ['user_id' => 200, 'first_name' => 'Иван', 'is_bot' => false],
-                'recipient' => ['chat_id' => 100, 'chat_type' => 'dialog', 'user_id' => 200],
+                'recipient' => ['chat_id' => 100, 'chat_type' => $chatType, 'user_id' => 200],
                 'timestamp' => 1_700_000_000_000,
                 'body' => ['mid' => 'mid.1', 'seq' => 1, 'text' => 'Привет'],
             ],
         ];
         if ($attachments !== []) {
             $data['message']['body']['attachments'] = $attachments;
+        }
+        if ($scheduledMid !== null) {
+            $data['message']['scheduled_mid'] = $scheduledMid;
         }
 
         $event = BaseEvent::new(Update::newFromData($data), $client, []);

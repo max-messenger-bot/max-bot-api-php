@@ -7,7 +7,7 @@ namespace MaxMessenger\Bot\Tests\Manual\Support;
 use MaxMessenger\Bot\Dev\Utils;
 use RuntimeException;
 use SebastianBergmann\Diff\Differ;
-use SebastianBergmann\Diff\Output\UnifiedDiffOutputBuilder;
+use SebastianBergmann\Diff\Output\StrictUnifiedDiffOutputBuilder;
 use Symfony\Component\Console\Formatter\OutputFormatter;
 use Symfony\Component\Console\Input\ArgvInput;
 use Symfony\Component\Console\Output\ConsoleOutput;
@@ -95,8 +95,15 @@ final class Console
         $flags = JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT | JSON_THROW_ON_ERROR;
         $expected = is_array($expected) ? json_encode($expected, $flags) . "\n" : $expected;
         $actual = is_array($actual) ? json_encode($actual, $flags) . "\n" : $actual;
-        $differ = new Differ(new UnifiedDiffOutputBuilder("--- Ожидалось\n+++ Получено\n", true));
+        $differ = new Differ(new StrictUnifiedDiffOutputBuilder([
+            'fromFile' => 'Ожидалось',
+            'toFile' => 'Получено',
+        ]));
         $diff = $differ->diff($expected, $actual);
+        if ($diff === '') {
+            return;
+        }
+
         foreach (explode("\n", rtrim($diff, "\n")) as $line) {
             $color = match (true) {
                 str_starts_with($line, '-') => 'red',

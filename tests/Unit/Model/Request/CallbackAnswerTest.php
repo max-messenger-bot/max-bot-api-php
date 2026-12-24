@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace MaxMessenger\Bot\Tests\Unit\Model\Request;
 
 use Codeception\Test\Unit;
+use MaxMessenger\Bot\Exception\Validation\MinLengthException;
 use MaxMessenger\Bot\Exception\Validation\RequiredOneFieldException;
 use MaxMessenger\Bot\Model\Request\CallbackAnswer;
 use MaxMessenger\Bot\Model\Request\NewMessageBody;
@@ -63,6 +64,14 @@ final class CallbackAnswerTest extends Unit
         self::assertTrue($answer->issetNotification());
         self::assertSame('Готово', $answer->getNotification());
         self::assertSame('{"notification":"Готово"}', json_encode($answer, JSON_UNESCAPED_UNICODE));
+    }
+
+    public function testRejectsEmptyNotification(): void
+    {
+        $this->expectException(MinLengthException::class);
+
+        /** @psalm-suppress InvalidArgument */
+        CallbackAnswer::new(notification: '');
     }
 
     public function testSetMessage(): void

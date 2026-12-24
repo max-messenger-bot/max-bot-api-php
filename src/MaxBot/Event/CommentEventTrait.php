@@ -6,6 +6,7 @@ namespace MaxMessenger\Bot\MaxBot\Event;
 
 use MaxMessenger\Bot\Exception\MaxBot\Event\PostIdMissingException;
 use MaxMessenger\Bot\Exception\MaxBot\Event\SenderUnknownException;
+use MaxMessenger\Bot\Exception\SimpleQueryError;
 use MaxMessenger\Bot\HttpClient\Exception\HttpResponse\Http\ForbiddenException;
 use MaxMessenger\Bot\HttpClient\Exception\HttpResponse\Http\NotFoundException;
 use MaxMessenger\Bot\HttpClient\Exception\HttpResponse\Http\UnprocessableEntityException;
@@ -44,6 +45,7 @@ trait CommentEventTrait
      *
      * @throws ForbiddenException Если у бота нет прав на удаление комментария.
      * @throws PostIdMissingException Если в комментарии нет идентификатора поста.
+     * @throws SimpleQueryError Если запрос завершился ошибкой.
      * @see MaxApiClient::deleteComment()
      */
     public function deleteComment(): void
@@ -60,6 +62,7 @@ trait CommentEventTrait
      *
      * @param NewCommentBody|non-empty-string $comment Тело нового комментария.
      * @throws PostIdMissingException Если в комментарии нет идентификатора поста.
+     * @throws SimpleQueryError Если запрос завершился ошибкой.
      * @throws UnprocessableEntityException Если прошло больше 26 часов после публикации комментария
      *     (HTTP 422, код `comments.timeout_exceeded`).
      * @see MaxApiClient::editComment()

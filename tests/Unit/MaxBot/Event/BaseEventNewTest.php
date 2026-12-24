@@ -6,6 +6,7 @@ namespace MaxMessenger\Bot\Tests\Unit\MaxBot\Event;
 
 use ArrayObject;
 use Closure;
+use Codeception\Attribute\DataProvider;
 use Codeception\Test\Unit;
 use MaxMessenger\Bot\MaxApiClient;
 use MaxMessenger\Bot\MaxBot\Event\BaseEvent;
@@ -41,8 +42,8 @@ final class BaseEventNewTest extends Unit
 
     /**
      * @param class-string<BaseEvent> $expectedEventClass
-     * @dataProvider updateClassMappingProvider
      */
+    #[DataProvider('updateClassMappingProvider')]
     public function testNewCreatesCorrectEventClass(Update $update, string $expectedEventClass): void
     {
         $userData = new ArrayObject();
@@ -90,6 +91,7 @@ final class BaseEventNewTest extends Unit
 
     /**
      * @return array<string, array{0: Update, 1: class-string<BaseEvent>}>
+     * @psalm-suppress PossiblyUnusedMethod Codeception вызывает метод через DataProvider.
      */
     public static function updateClassMappingProvider(): array
     {

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace MaxMessenger\Bot\Tests\Unit\PsrHttpClient;
 
 use Closure;
+use Codeception\Attribute\DataProvider;
 use Codeception\Test\Unit;
 use LogicException;
 use MaxMessenger\Bot\HttpClient\Body\StringBody;
@@ -34,6 +35,7 @@ final class PsrHttpClientTest extends Unit
 {
     /**
      * @return iterable<string, array{positive-int|null, positive-int|null}> Ограничения скорости передачи.
+     * @psalm-suppress PossiblyUnusedMethod Codeception вызывает метод через DataProvider.
      */
     public static function lowSpeedLimits(): iterable
     {
@@ -44,6 +46,7 @@ final class PsrHttpClientTest extends Unit
 
     /**
      * @return iterable<string, array{string}> Тексты сетевых ошибок клиента PSR-18.
+     * @psalm-suppress PossiblyUnusedMethod Codeception вызывает метод через DataProvider.
      */
     public static function networkErrorMessages(): iterable
     {
@@ -57,6 +60,7 @@ final class PsrHttpClientTest extends Unit
 
     /**
      * @return iterable<string, array{int}> Коды исключения PSR-клиента.
+     * @psalm-suppress PossiblyUnusedMethod Codeception вызывает метод через DataProvider.
      */
     public static function networkExceptionCodes(): iterable
     {
@@ -66,6 +70,7 @@ final class PsrHttpClientTest extends Unit
 
     /**
      * @return iterable<string, array{string}> Тексты постоянных ошибок curl.
+     * @psalm-suppress PossiblyUnusedMethod Codeception вызывает метод через DataProvider.
      */
     public static function permanentCurlMessages(): iterable
     {
@@ -76,6 +81,7 @@ final class PsrHttpClientTest extends Unit
 
     /**
      * @return iterable<string, array{string}> Тексты временных ошибок curl.
+     * @psalm-suppress PossiblyUnusedMethod Codeception вызывает метод через DataProvider.
      */
     public static function temporaryCurlMessages(): iterable
     {
@@ -206,8 +212,8 @@ final class PsrHttpClientTest extends Unit
     /**
      * @param positive-int|null $lowSpeedLimit
      * @param positive-int|null $lowSpeedTime
-     * @dataProvider lowSpeedLimits
      */
+    #[DataProvider('lowSpeedLimits')]
     public function testRequestIgnoresLowSpeedLimits(?int $lowSpeedLimit, ?int $lowSpeedTime): void
     {
         $psrClient = new FakePsrClient(new Response(200, ['Content-Type' => 'application/json'], '{}'));
@@ -239,9 +245,7 @@ final class PsrHttpClientTest extends Unit
         }
     }
 
-    /**
-     * @dataProvider permanentCurlMessages
-     */
+    #[DataProvider('permanentCurlMessages')]
     public function testRequestRethrowsNonNetworkPermanentCurlError(string $message): void
     {
         $previous = new FakePsrClientException($message);
@@ -345,9 +349,7 @@ final class PsrHttpClientTest extends Unit
         self::assertFalse($psrRequest->hasHeader('Content-Type'));
     }
 
-    /**
-     * @dataProvider networkErrorMessages
-     */
+    #[DataProvider('networkErrorMessages')]
     public function testRequestWrapsAnyNetworkError(string $message): void
     {
         $request = new HttpRequest('GET', 'https://example.test/me');
@@ -386,9 +388,7 @@ final class PsrHttpClientTest extends Unit
         }
     }
 
-    /**
-     * @dataProvider networkExceptionCodes
-     */
+    #[DataProvider('networkExceptionCodes')]
     public function testRequestWrapsNetworkException(int $code): void
     {
         $request = new HttpRequest('GET', 'https://example.test/me');
@@ -412,9 +412,7 @@ final class PsrHttpClientTest extends Unit
         }
     }
 
-    /**
-     * @dataProvider temporaryCurlMessages
-     */
+    #[DataProvider('temporaryCurlMessages')]
     public function testRequestWrapsNonNetworkTemporaryCurlError(string $message): void
     {
         $request = new HttpRequest('GET', 'https://example.test/me');
@@ -450,9 +448,7 @@ final class PsrHttpClientTest extends Unit
         }
     }
 
-    /**
-     * @dataProvider timeoutMessages
-     */
+    #[DataProvider('timeoutMessages')]
     public function testRequestWrapsTimeoutException(string $message): void
     {
         $request = new HttpRequest('GET', 'https://example.test/me');
@@ -533,6 +529,7 @@ final class PsrHttpClientTest extends Unit
 
     /**
      * @return iterable<string, array{string}> Тексты ошибок таймаута у популярных клиентов PSR-18.
+     * @psalm-suppress PossiblyUnusedMethod Codeception вызывает метод через DataProvider.
      */
     public static function timeoutMessages(): iterable
     {

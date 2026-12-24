@@ -29,6 +29,10 @@ use MaxMessenger\Bot\Model\Response\MessageCallbackUpdate;
 use MaxMessenger\Bot\Model\Response\MessageCreatedUpdate;
 use MaxMessenger\Bot\Model\Response\MessageEditedUpdate;
 use MaxMessenger\Bot\Model\Response\MessageRemovedUpdate;
+use MaxMessenger\Bot\Model\Response\ScheduledMessageCreatedUpdate;
+use MaxMessenger\Bot\Model\Response\ScheduledMessageEditedUpdate;
+use MaxMessenger\Bot\Model\Response\ScheduledMessageFailedUpdate;
+use MaxMessenger\Bot\Model\Response\ScheduledMessageRemovedUpdate;
 use MaxMessenger\Bot\Model\Response\Update;
 use MaxMessenger\Bot\Model\Response\User;
 use MaxMessenger\Bot\Model\Response\UserAddedToChatUpdate;
@@ -67,7 +71,7 @@ abstract class BaseEvent
      * @param MaxApiClient $apiClient API-клиент бота.
      * @param list<Closure(Throwable $exception, BaseEvent $event): (bool|void)> $exceptionHandlers Обработчики
      *     исключений.
-     * @param ArrayObject $userData Пользовательские данные события.
+     * @param ArrayObject<int|string, mixed> $userData Пользовательские данные события.
      */
     protected function __construct(
         public readonly Update $update,
@@ -101,7 +105,7 @@ abstract class BaseEvent
     }
 
     /**
-     * @return int|null Идентификатор чата события или `null`, если у события нет чата.
+     * @return int|null Идентификатор чата события.
      */
     abstract public function getChatId(): ?int;
 
@@ -122,12 +126,12 @@ abstract class BaseEvent
     }
 
     /**
-     * @return User|null Пользователь события или `null`, если у события нет пользователя.
+     * @return User|null Пользователь события.
      */
     abstract public function getUser(): ?User;
 
     /**
-     * @return int|null Идентификатор пользователя события или `null`, если у события нет пользователя.
+     * @return int|null Идентификатор пользователя события.
      */
     abstract public function getUserId(): ?int;
 
@@ -180,7 +184,7 @@ abstract class BaseEvent
      * @param MaxApiClient $maxApiClient API-клиент бота.
      * @param list<Closure(Throwable $exception, BaseEvent $event): (bool|void)> $exceptionHandlers Обработчики
      *     исключений.
-     * @param ArrayObject $userData Массив для хранения любых пользовательских данных.
+     * @param ArrayObject<int|string, mixed> $userData Массив для хранения любых пользовательских данных.
      */
     public static function new(
         Update $update,
@@ -206,6 +210,10 @@ abstract class BaseEvent
             MessageCreatedUpdate::class => MessageCreatedEvent::class,
             MessageEditedUpdate::class => MessageEditedEvent::class,
             MessageRemovedUpdate::class => MessageRemovedEvent::class,
+            ScheduledMessageCreatedUpdate::class => ScheduledMessageCreatedEvent::class,
+            ScheduledMessageEditedUpdate::class => ScheduledMessageEditedEvent::class,
+            ScheduledMessageFailedUpdate::class => ScheduledMessageFailedEvent::class,
+            ScheduledMessageRemovedUpdate::class => ScheduledMessageRemovedEvent::class,
             UserAddedToChatUpdate::class => UserAddedToChatEvent::class,
             UserRemovedFromChatUpdate::class => UserRemovedFromChatEvent::class,
         ];

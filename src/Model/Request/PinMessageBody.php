@@ -7,7 +7,7 @@ namespace MaxMessenger\Bot\Model\Request;
 use function array_key_exists;
 
 /**
- * Запрос на закрепление сообщения в чате или канале.
+ * Запрос на закрепление сообщения в чате или поста в канале.
  *
  * @link https://dev.max.ru/docs-api/methods/PUT/chats/-chatId-/pin/
  */
@@ -26,7 +26,7 @@ final class PinMessageBody extends BaseRequestModel
     protected array $data = [];
 
     /**
-     * @param non-empty-string|null $messageId Идентификатор сообщения, которое нужно закрепить
+     * @param non-empty-string|null $messageId Идентификатор сообщения или поста для закрепления
      *     (pattern: '^mid\.[a-zA-Z0-9_\-]+$'). Соответствует полю `Message.body.mid`.
      * @param bool $notify Если `true`, участники получат уведомление с системным сообщением о закреплении.
      */
@@ -59,7 +59,7 @@ final class PinMessageBody extends BaseRequestModel
     }
 
     /**
-     * @param non-empty-string $messageId Идентификатор сообщения, которое нужно закрепить
+     * @param non-empty-string $messageId Идентификатор сообщения или поста для закрепления
      *     (pattern: '^mid\.[a-zA-Z0-9_\-]+$'). Соответствует полю `Message.body.mid`.
      * @param bool $notify Если `true`, участники получат уведомление с системным сообщением о закреплении.
      */
@@ -69,7 +69,7 @@ final class PinMessageBody extends BaseRequestModel
     }
 
     /**
-     * @param non-empty-string|null $messageId Идентификатор сообщения, которое нужно закрепить
+     * @param non-empty-string|null $messageId Идентификатор сообщения или поста для закрепления
      *     (pattern: '^mid\.[a-zA-Z0-9_\-]+$'). Соответствует полю `Message.body.mid`.
      * @param bool $notify Если `true`, участники получат уведомление с системным сообщением о закреплении.
      */
@@ -79,7 +79,7 @@ final class PinMessageBody extends BaseRequestModel
     }
 
     /**
-     * @param non-empty-string $messageId Идентификатор сообщения, которое нужно закрепить
+     * @param non-empty-string $messageId Идентификатор сообщения или поста для закрепления
      *     (pattern: '^mid\.[a-zA-Z0-9_\-]+$'). Соответствует полю `Message.body.mid`.
      * @return $this
      */

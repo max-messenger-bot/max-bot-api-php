@@ -66,6 +66,7 @@ final class BaseEventSubclassTest extends Unit
 
     /**
      * @param list<Closure(Throwable $exception, BaseEvent $event): (bool|void)> $exceptionHandlers
+     * @param ArrayObject<int|string, mixed> $userData
      */
     private function createEvent(
         ?Update $update = null,
@@ -84,6 +85,7 @@ final class BaseEventSubclassTest extends Unit
 
             /**
              * @param list<Closure(Throwable $exception, BaseEvent $event): (bool|void)> $exceptionHandlers
+             * @param ArrayObject<int|string, mixed> $userData
              * @psalm-capabilities write-this-props
              */
             public function __construct(

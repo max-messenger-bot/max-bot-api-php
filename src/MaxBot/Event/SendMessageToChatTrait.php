@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace MaxMessenger\Bot\MaxBot\Event;
 
 use MaxMessenger\Bot\Exception\MaxBot\Event\ChatIdMissingException;
+use MaxMessenger\Bot\Exception\SimpleQueryError;
 use MaxMessenger\Bot\MaxApiClient;
 use MaxMessenger\Bot\Model\Enum\SenderAction;
 use MaxMessenger\Bot\Model\Request\NewMessageBody;
@@ -38,6 +39,7 @@ trait SendMessageToChatTrait
      *   но участникам действие не показывается.
      *
      * @param SenderAction $action Действие бота.
+     * @throws SimpleQueryError Если запрос завершился ошибкой.
      * @see MaxApiClient::sendAction()
      */
     public function sendActionToChat(SenderAction $action): void

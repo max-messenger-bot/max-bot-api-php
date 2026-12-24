@@ -11,7 +11,7 @@ use function is_string;
 use function strtolower;
 
 /**
- * Чат, из которого открыто мини-приложение MAX.
+ * Чат, из которого открыто мини-приложение МАКС.
  *
  * @link https://dev.max.ru/docs/webapps/validation/
  * @link https://dev.max.ru/docs/webapps/bridge/
@@ -40,11 +40,11 @@ final class InitDataChat extends BaseMiniAppModel
      */
     public function getType(): ?ChatType
     {
-        return ChatType::tryFrom(strtolower($this->getTypeRaw()));
+        return ChatType::tryFrom(strtolower($this->data['type']));
     }
 
     /**
-     * @return string Тип чата в формате MAX (`DIALOG`, `CHAT` или `CHANNEL`).
+     * @return string Тип чата в формате МАКС (`DIALOG`, `CHAT` или `CHANNEL`).
      */
     public function getTypeRaw(): string
     {

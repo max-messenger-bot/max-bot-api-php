@@ -8,6 +8,7 @@ use Codeception\Test\Unit;
 use MaxMessenger\Bot\Contract\Http\HttpClientInterface;
 use MaxMessenger\Bot\Contract\Http\HttpRequestInterface;
 use MaxMessenger\Bot\CurlHttpClient\CurlHttpClient;
+use MaxMessenger\Bot\Exception\ModifyMembersError;
 use MaxMessenger\Bot\Exception\Validation\MaximumException;
 use MaxMessenger\Bot\Exception\Validation\MinimumException;
 use MaxMessenger\Bot\HttpClient\Exception\HttpResponse\Http\BadRequestException;
@@ -24,6 +25,7 @@ use MaxMessenger\Bot\Model\Request\ChatPatch;
 use MaxMessenger\Bot\Model\Request\NewMessageBody;
 use MaxMessenger\Bot\Model\Request\RawModel;
 use MaxMessenger\Bot\Model\Response\Error;
+use MaxMessenger\Bot\Model\Response\ModifyMembersResult;
 use MaxMessenger\Bot\Tests\Support\Fake\FakeMaxApiConfig;
 use MaxMessenger\Bot\Tests\Support\Fake\FakeMaxHttpClient;
 use RuntimeException;
@@ -36,6 +38,32 @@ use const JSON_UNESCAPED_UNICODE;
 
 final class MaxApiClientTest extends Unit
 {
+    public function testAddMembersWrapsChannelRejectionInModifyMembersError(): void
+    {
+        $body = '{"success":false,"message":"Chat 100 not found","code":"error.not.found"}';
+        $transport = $this->createMock(HttpClientInterface::class);
+        $transport
+            ->expects(self::once())->method('request')
+            ->willReturn(new HttpResponse(200, 'application/json', $body));
+        $config = (new MaxApiConfig('test-token'))->setHttpClient($transport);
+        $client = new MaxApiClient($config);
+
+        try {
+            $client->addMembers(-100, [1]);
+            self::fail('Ожидалось исключение ModifyMembersError.');
+        } catch (ModifyMembersError $exception) {
+            $result = $exception->getResult();
+            self::assertInstanceOf(ModifyMembersResult::class, $result);
+            self::assertSame([
+                'success' => false,
+                'message' => 'Chat 100 not found',
+                'code' => 'error.not.found',
+            ], $result->getRawData());
+            self::assertSame('error.not.found', $exception->getErrorCode());
+            self::assertSame('Chat 100 not found', $exception->getMessage());
+        }
+    }
+
     public function testAnswerOnCallbackWithDisableLinkPreview(): void
     {
         $http = new FakeMaxHttpClient(['success' => true]);
@@ -475,6 +503,35 @@ final class MaxApiClientTest extends Unit
             self::assertSame('chat.not.found', $e->getError()?->getCode());
             self::assertCount(1, $http->calls);
         }
+    }
+
+    public function testSendScheduledMessageRetriesWhenAttachmentIsNotReady(): void
+    {
+        $http = new FakeMaxHttpClient(['message' => FakeMaxHttpClient::scheduledMessageData()]);
+        $exception = $this->createBadRequestException('attachment.not.ready');
+        $http->exceptions = [$exception];
+        $config = (new MaxApiConfig('test-token'))->setAttachmentRetryAttempts([1]);
+        $client = new MaxApiClient($config, httpClient: $http);
+        $logged = [];
+        $client->setExceptionLogger(static function (string $method, Throwable $e) use (&$logged): void {
+            $logged[] = [$method, $e];
+        });
+        $body = [
+            'scheduled_at' => 1_700_000_120_123,
+            'attachments' => [['type' => 'video', 'payload' => ['token' => 'test-video']]],
+        ];
+
+        $result = $client->sendScheduledMessageToChat(100, new RawModel($body), disableLinkPreview: true);
+
+        self::assertSame([[MaxApiClient::class . '::sendScheduledMessage', $exception]], $logged);
+        self::assertCount(2, $http->calls);
+        foreach ($http->calls as $call) {
+            self::assertSame('post', $call['method']);
+            self::assertSame('/scheduled-messages', $call['path']);
+            self::assertSame(['chat_id' => 100, 'disable_link_preview' => 'true'], $call['query']);
+            self::assertSame($body, (array) $call['body']);
+        }
+        self::assertSame('mid.out', $result->getMessage()->getBody()->getMid());
     }
 
     public function testSetExceptionLoggerPropagatesToProvidedClient(): void

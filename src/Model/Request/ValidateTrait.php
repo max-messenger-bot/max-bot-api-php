@@ -50,7 +50,7 @@ trait ValidateTrait
      * Проверяет количество элементов массива, если значение передано.
      *
      * @param string $argumentName Имя проверяемого аргумента.
-     * @param array|null $value Значение аргумента или `null`.
+     * @param array|null $value Значение аргумента.
      * @param int|null $minItems Минимальное количество элементов.
      * @param int|null $maxItems Максимальное количество элементов.
      */
@@ -81,7 +81,7 @@ trait ValidateTrait
      * Проверяет количество элементов во вложенных массивах.
      *
      * @param string $argumentName Имя проверяемого аргумента.
-     * @param array[]|null $value Двумерный массив или `null`.
+     * @param array[]|null $value Двумерный массив.
      * @param int|null $minItems Минимальное количество элементов в каждом вложенном массиве.
      * @param int|null $maxItems Максимальное количество элементов в каждом вложенном массиве.
      */
@@ -124,7 +124,7 @@ trait ValidateTrait
      * Проверяет целое число на попадание в допустимые границы.
      *
      * @param string $argumentName Имя проверяемого аргумента.
-     * @param int|null $value Значение аргумента или `null`.
+     * @param int|null $value Значение аргумента.
      * @param int|null $minimum Минимальное допустимое значение.
      * @param int|null $maximum Максимальное допустимое значение.
      */
@@ -182,7 +182,7 @@ trait ValidateTrait
      * Проверяет длину строки и соответствие шаблону.
      *
      * @param string $argumentName Имя проверяемого аргумента.
-     * @param string|null $value Значение аргумента или `null`.
+     * @param string|null $value Значение аргумента.
      * @param int|null $minLength Минимальная длина строки.
      * @param int|null $maxLength Максимальная длина строки.
      * @param non-empty-string|null $pattern Регулярное выражение для проверки строки.

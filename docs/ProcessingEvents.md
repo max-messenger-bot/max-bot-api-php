@@ -42,11 +42,15 @@
 | `MessageCreatedEvent`             | Новое сообщение в чате             |
 | `MessageEditedEvent`              | Сообщение отредактировано          |
 | `MessageRemovedEvent`             | Сообщение удалено                  |
+| `ScheduledMessageCreatedEvent`    | Создан отложенный пост в канале    |
+| `ScheduledMessageEditedEvent`     | Изменён отложенный пост в канале   |
+| `ScheduledMessageFailedEvent`     | Ошибка отправки отложенного поста  |
+| `ScheduledMessageRemovedEvent`    | Удалён отложенный пост в канале    |
 | `UnknownEvent`                    | Неизвестное событие                |
 | `UserAddedToChatEvent`            | Пользователь добавлен в чат        |
 | `UserRemovedFromChatEvent`        | Пользователь удалён из чата        |
 
-Если у Вас по одному обработчику на каждый тип **события**, у Вас нет необходимости разбираться в **статусах событий**.
+Если у вас по одному обработчику на каждый тип **события**, вам не нужно разбираться в **статусах событий**.
 В противном случае обязательно ознакомьтесь с разделом [«Статус события»](#статус-события).
 
 ## Добавление обработчиков
@@ -66,7 +70,8 @@ use MaxMessenger\Bot\MaxBot\Attribute\OnCommand;
 use MaxMessenger\Bot\MaxBot\Attribute\OnMessageCreated;
 use MaxMessenger\Bot\MaxBot\Event\MessageCreatedEvent;
 
-$handlers = new class {
+final class CommandAndMessageHandlers
+{
     #[OnCommand('start')]
     #[OnCommand('help')]
     public function command(MessageCreatedEvent $event, string $command, ?string $payload): void
@@ -79,20 +84,20 @@ $handlers = new class {
     {
         $event->sendMessageToUser('Сообщение получено');
     }
-};
+}
 
-$bot->registerHandlers($handlers);
+$bot->registerHandlers(new CommandAndMessageHandlers());
 ```
 
 Параметры атрибутов повторяют параметры соответствующих `on*` методов без `$handler`:
-`#[On(UpdateType::MessageCreated)]`, `#[OnCallback('like')]`,
-`#[OnCallbackJson('save')]`. Аргументы и возвращаемое значение метода обрабатываются
-так же, как при регистрации замыкания через соответствующий `on*` метод.
+`#[On(UpdateType::MessageCreated)]`, `#[OnCallback('like')]`, `#[OnCallbackJson('save')]`. Аргументы и возвращаемое
+значение метода обрабатываются так же, как при регистрации замыкания через соответствующий `on*` метод.
 
-`#[OnContact]` обрабатывает новые и отредактированные сообщения с прикреплённым контактом. Обработчик принимает
-`MessageCreatedEvent|MessageEditedEvent` и регистрируется в очередях `onMessageCreated()` и `onMessageEdited()`.
-`#[OnSelfContact]` обрабатывает новые сообщения с подтверждённым контактом отправителя и передаёт
-`MessageCreatedEvent`.
+- `#[OnContact]` обрабатывает новые и отредактированные сообщения с прикреплённым контактом. Обработчик принимает
+  `MessageCreatedEvent|MessageEditedEvent` и регистрируется в очередях `onMessageCreated()` и `onMessageEdited()`.
+- `#[OnSelfContact]` обрабатывает новые сообщения с подтверждённым контактом отправителя и передаёт
+  `MessageCreatedEvent`.
+
 Примеры с `onMessageCreated()` приведены в разделе
 [«Обработка контакта от пользователя»](Examples/ProcessingEvents.md#обработка-контакта-от-пользователя).
 
@@ -113,7 +118,8 @@ use MaxMessenger\Bot\MaxBot\Attribute\RegisterAfter;
 use MaxMessenger\Bot\MaxBot\Event\MessageCreatedEvent;
 use MaxMessenger\Bot\MaxBot\Event\MessageEditedEvent;
 
-$handlers = new class {
+final class ContactHandlers
+{
     #[OnContact]
     #[RegisterAfter('handleSelfContact')]
     public function handleContact(MessageCreatedEvent|MessageEditedEvent $event): void
@@ -126,9 +132,9 @@ $handlers = new class {
     {
         $event->reply('Ваш контакт подтверждён.');
     }
-};
+}
 
-$bot->registerHandlers($handlers);
+$bot->registerHandlers(new ContactHandlers());
 ```
 
 Если бот обнаружит ошибку в зависимостях, он остановит регистрацию. Уже добавленные обработчики останутся.
@@ -137,6 +143,7 @@ $bot->registerHandlers($handlers);
 
 Для настройки бота кодом вы можете реализовать интерфейс `MaxMessenger\Bot\Contract\BotConfiguratorInterface`.
 Если передать такой объект в `registerHandlers()`, бот вызовет его метод `configure(MaxBot $bot): void`.
+
 Чтобы внутри `configure()` зарегистрировать по атрибутам методы самого конфигуратора, вам нужно вызвать
 `$bot->registerHandlersByAttributes($this)`.
 
@@ -158,7 +165,7 @@ $bot->on(UpdateType::MessageCreated, function (MessageCreatedEvent $event): void
 
 ### Специфичные обработчики событий
 
-Вы можете использовать удобные методы для регистрации обработчиков конкретных типов событий:
+Обработчики конкретных типов событий можно зарегистрировать следующими методами:
 
 ```php
 use MaxMessenger\Bot\MaxBot\Event\MessageCreatedEvent;
@@ -184,10 +191,16 @@ $bot->onMessageCallback(function (MessageCallbackEvent $event): void {
 У `onMessageCreated()` параметр `prepend: true` добавляет обработчик в начало очереди создания сообщений.
 По умолчанию обработчик добавляется в конец.
 
-Доступные методы: `onMessageCreated`, `onMessageEdited`, `onMessageRemoved`, `onMessageCallback`,
-`onCommentCreated`, `onCommentEdited`, `onCommentRemoved`, `onBotStarted`, `onBotStopped`, `onBotAddedToChat`,
-`onBotRemovedFromChat`, `onBotAdminPermissionsChanged`, `onChatTitleChanged`, `onDialogCleared`, `onDialogMuted`,
-`onDialogUnmuted`, `onDialogRemoved`, `onUserAddedToChat`, `onUserRemovedFromChat`, `onUnknown`.
+Доступные методы:
+
+- Сообщения — `onMessageCreated`, `onMessageEdited`, `onMessageRemoved`, `onMessageCallback`.
+- Комментарии — `onCommentCreated`, `onCommentEdited`, `onCommentRemoved`.
+- Бот — `onBotStarted`, `onBotStopped`, `onBotAddedToChat`, `onBotRemovedFromChat`, `onBotAdminPermissionsChanged`.
+- Чаты и диалоги — `onChatTitleChanged`, `onDialogCleared`, `onDialogMuted`, `onDialogUnmuted`, `onDialogRemoved`.
+- Отложенные сообщения — `onScheduledMessageCreated`, `onScheduledMessageEdited`, `onScheduledMessageFailed`,
+  `onScheduledMessageRemoved`.
+- Участники — `onUserAddedToChat`, `onUserRemovedFromChat`.
+- Неизвестные события — `onUnknown`.
 
 ### onFallback — обработчик не обработанных событий
 
@@ -273,7 +286,7 @@ $bot->onException(function (Throwable $exception, BaseEvent $event): bool {
 
 Если **событие** отмечается **обработанным**, обработка другими обработчиками не производится.
 
-Внутри обработчика статус **события** можно менять следующими способами:
+Статус **события** внутри обработчика можно менять следующими способами:
 
 - Вернуть из обработчика `true` или `false`
 - Завершить обработчик без возвращаемого значения: статус по умолчанию зависит от списка
@@ -322,15 +335,15 @@ $bot->onException(function (Throwable $exception, BaseEvent $event): bool {
 
 Обработчики предварительной обработки событий.
 
-Тут Вы можете обработать все входящие события, произвести предварительную обработку или проверку. На всех этапах
-обработки Вам доступен массив вспомогательных данных события `$event->userData`. Вы можете сохранять там данные, которые
-будут доступны другим обработчикам этого события.
+Тут вы можете обработать все входящие события, произвести предварительную обработку или проверку. На всех этапах
+обработки вам доступен массив вспомогательных данных события `$event->userData`. Данные из этого массива доступны
+другим обработчикам того же события.
 
 ### Event Handlers
 
 Обработчики событий, разделённые по классам событий.
 
-Получая события в этом списке, Вы всегда будете точно знать, какой класс у обрабатываемого события.
+Получая события в этом списке, вы всегда будете точно знать, какой класс у обрабатываемого события.
 
 ### Typed Handlers
 
@@ -353,7 +366,7 @@ $bot->onException(function (Throwable $exception, BaseEvent $event): bool {
 
 > Все обработчики списка будут запущены независимо от статуса события.
 
-Статус события можно менять ранее описанными способами.
+Статус события можно менять описанными выше способами.
 
 - Если ни один обработчик исключений не поменял статус **события** на `true` или `false`,
   то исключение будет выброшено дальше
@@ -365,11 +378,11 @@ $bot->onException(function (Throwable $exception, BaseEvent $event): bool {
 В начале обработки каждым обработчиком, `BaseEvent::$isHandled` будет содержать значение,
 актуальное на момент генерации исключения.
 
-Вы можете узнать, было ли обработано событие. Для этого Вы должны проверить состояние свойства `BaseEvent::$handledIn`.
+Узнать, было ли обработано событие, можно по свойству `BaseEvent::$handledIn`.
 Если событие не было обработано, данное свойство будет содержать `null`.
 
-Вы можете узнать, в каком списке обрабатывалось событие, когда возникла ошибка. Для этого Вы должны проверить состояние
-свойства `BaseEvent::$currentHandlerListType`.
+Список, в котором обрабатывалось событие в момент ошибки, можно определить по свойству
+`BaseEvent::$currentHandlerListType`.
 
 ## Реакция на события
 
@@ -380,22 +393,25 @@ $bot->onException(function (Throwable $exception, BaseEvent $event): bool {
 
 Все события наследуют от `BaseEvent` и имеют следующие методы:
 
-| Метод               | Возвращает          | Описание                                                      |
-|---------------------|---------------------|---------------------------------------------------------------|
-| `break()`           | `never`             | Прервать обработку, установить статус `true`                  |
-| `continue()`        | `never`             | Прервать обработку, установить статус `false`                 |
-| `exit()`            | `never`             | Прервать обработку, статус не менять                          |
-| `getChatId()`       | `int\|null`         | ID чата события (`null`, если чата у события нет)             |
-| `getTimestamp()`    | `DateTimeImmutable` | Время, когда произошло событие                                |
-| `getTimestampRaw()` | `non-negative-int`  | Время, когда произошло событие (Unix-время в миллисекундах)   |
-| `getUser()`         | `User\|null`        | Пользователь события (`null`, если его у события нет)         |
-| `getUserId()`       | `int\|null`         | ID пользователя события (`null`, если его у события нет)      |
-| `handle($handler)`  | `bool`              | Обработать событие заданным обработчиком                      |
-| `markAsHandled()`   | `void`              | Отметить событие как обработанное                             |
-| `markAsUnhandled()` | `void`              | Отметить событие как не обработанное                          |
-| `requireChatId()`   | `int`               | ID чата события, `ChatIdMissingException` вместо `null`       |
-| `requireUser()`     | `User`              | Пользователь события, `UserMissingException` вместо `null`    |
-| `requireUserId()`   | `int`               | ID пользователя события, `UserMissingException` вместо `null` |
+| Метод               | Возвращает          | Описание                                      |
+|---------------------|---------------------|-----------------------------------------------|
+| `break()`           | `never`             | Прервать обработку, установить статус `true`  |
+| `continue()`        | `never`             | Прервать обработку, установить статус `false` |
+| `exit()`            | `never`             | Прервать обработку, статус не менять          |
+| `getChatId()`       | `int\|null`         | Идентификатор чата события                    |
+| `getTimestamp()`    | `DateTimeImmutable` | Время события                                 |
+| `getTimestampRaw()` | `non-negative-int`  | Время события (Unix-время в миллисекундах)    |
+| `getUser()`         | `User\|null`        | Пользователь события                          |
+| `getUserId()`       | `int\|null`         | Идентификатор пользователя события            |
+| `handle($handler)`  | `bool`              | Обработать событие заданным обработчиком      |
+| `markAsHandled()`   | `void`              | Отметить событие как обработанное             |
+| `markAsUnhandled()` | `void`              | Отметить событие как не обработанное          |
+| `requireChatId()`   | `int`               | Идентификатор чата события                    |
+| `requireUser()`     | `User`              | Пользователь события                          |
+| `requireUserId()`   | `int`               | Идентификатор пользователя события            |
+
+Если у события нет чата, `requireChatId()` выбрасывает `ChatIdMissingException`. Если у события нет пользователя,
+`requireUser()` и `requireUserId()` выбрасывают `UserMissingException`.
 
 Методы `getChatId()`, `getUser()` и `getUserId()` объявлены абстрактными: конкретные события уточняют
 их тип возврата — в таблицах ниже он указан для каждого события.
@@ -425,11 +441,12 @@ $bot->onException(function (Throwable $exception, BaseEvent $event): bool {
 
 **Используют:** `BotAddedToChatEvent`, `BotAdminPermissionsChangedEvent`, `BotStartedEvent`, `ChatTitleChangedEvent`,
 `DialogClearedEvent`, `DialogMutedEvent`, `DialogUnmutedEvent`, `MessageCallbackEvent`, `MessageCreatedEvent`,
-`MessageEditedEvent`, `MessageRemovedEvent`, `UserAddedToChatEvent`, `UserRemovedFromChatEvent`.
+`MessageEditedEvent`, `MessageRemovedEvent`, `ScheduledMessageCreatedEvent`, `ScheduledMessageEditedEvent`,
+`ScheduledMessageFailedEvent`, `ScheduledMessageRemovedEvent`, `UserAddedToChatEvent`, `UserRemovedFromChatEvent`.
 
-Этих методов нет у событий, после которых бот писать уже не может (`BotStoppedEvent`,
-`BotRemovedFromChatEvent`, `DialogRemovedEvent`), у событий комментариев (`CommentCreatedEvent`,
-`CommentEditedEvent`, `CommentRemovedEvent`) и у `UnknownEvent`.
+Этих методов нет у событий, после которых бот писать уже не может (`BotStoppedEvent`, `BotRemovedFromChatEvent`,
+`DialogRemovedEvent`), у событий комментариев (`CommentCreatedEvent`, `CommentEditedEvent`, `CommentRemovedEvent`)
+и у `UnknownEvent`.
 
 ### SendMessageToUserTrait (трейд отправки в диалог)
 
@@ -444,7 +461,8 @@ $bot->onException(function (Throwable $exception, BaseEvent $event): bool {
 **Используют:** `BotAddedToChatEvent`, `BotAdminPermissionsChangedEvent`, `BotRemovedFromChatEvent`, `BotStartedEvent`,
 `ChatTitleChangedEvent`, `CommentCreatedEvent`, `CommentEditedEvent`, `CommentRemovedEvent`, `DialogClearedEvent`,
 `DialogMutedEvent`, `DialogUnmutedEvent`, `MessageCallbackEvent`, `MessageCreatedEvent`, `MessageEditedEvent`,
-`MessageRemovedEvent`, `UserAddedToChatEvent`, `UserRemovedFromChatEvent`.
+`MessageRemovedEvent`, `ScheduledMessageFailedEvent`, `ScheduledMessageRemovedEvent`, `UserAddedToChatEvent`,
+`UserRemovedFromChatEvent`.
 
 ### MessageEventTrait (трейд сообщения)
 
@@ -454,13 +472,14 @@ $bot->onException(function (Throwable $exception, BaseEvent $event): bool {
 | Метод                                                                             | Возвращает                | Описание                                                                      |
 |-----------------------------------------------------------------------------------|---------------------------|-------------------------------------------------------------------------------|
 | `deleteMessage()`                                                                 | `void`                    | Удалить сообщение                                                             |
+| `editMessage($messageBody)`                                                       | `void`                    | Отредактировать опубликованный пост                                           |
 | `forwardToChat($chatId)`                                                          | `SendMessageResult`       | Переслать сообщение в указанный чат                                           |
 | `forwardToUser($userId)`                                                          | `SendMessageResult`       | Переслать сообщение в диалог с пользователем                                  |
-| `getChatId()`                                                                     | `int`                     | ID диалога, чата или канала, где было отправлено сообщение                    |
-| `getContactAttachment()`                                                          | `ContactAttachment\|null` | Первое вложение с контактом или `null`, если контактов нет                    |
+| `getChatId()`                                                                     | `int`                     | Идентификатор диалога, чата или канала, куда отправили сообщение              |
+| `getContactAttachment()`                                                          | `ContactAttachment\|null` | Первое вложение с контактом                                                   |
 | `getMessage()`                                                                    | `Message`                 | Объект сообщения                                                              |
-| `getUser()`                                                                       | `User\|null`              | Отправитель сообщения (может быть `null`)                                     |
-| `getUserId()`                                                                     | `int\|null`               | ID отправителя сообщения (может быть `null`)                                  |
+| `getUser()`                                                                       | `User\|null`              | Отправитель сообщения                                                         |
+| `getUserId()`                                                                     | `int\|null`               | Идентификатор отправителя сообщения                                           |
 | `isChannel()`                                                                     | `bool`                    | `true`, если сообщение из канала                                              |
 | `isChat()`                                                                        | `bool`                    | `true`, если сообщение из группы                                              |
 | `isContact()`                                                                     | `bool`                    | `true`, если среди вложений есть контакт                                      |
@@ -469,8 +488,10 @@ $bot->onException(function (Throwable $exception, BaseEvent $event): bool {
 | `isUnsupported()`                                                                 | `bool`                    | `true`, если тип чата сообщения неизвестен                                    |
 | `reply($message, $asReply = false, $disableLinkPreview = false)`                  | `SendMessageResult`       | Ответить в чате сообщения                                                     |
 | `replyToUser($message, $forwardOrigMessage = false, $disableLinkPreview = false)` | `SendMessageResult`       | Ответить пользователю в диалоге                                               |
-| `requireUser()`                                                                   | `User`                    | Отправитель сообщения, `SenderUnknownException` вместо `null`                 |
-| `requireUserId()`                                                                 | `int`                     | ID отправителя сообщения, `SenderUnknownException` вместо `null`              |
+| `requireUser()`                                                                   | `User`                    | Отправитель сообщения                                                         |
+| `requireUserId()`                                                                 | `int`                     | Идентификатор отправителя сообщения                                           |
+
+Если отправитель сообщения неизвестен, `requireUser()` и `requireUserId()` выбрасывают `SenderUnknownException`.
 
 Дополнительно включает `SendMessageToChatTrait` и `SendMessageToUserTrait` — их методы `sendMessageToChat()`,
 `sendActionToChat()` и `sendMessageToUser()` доступны во всех событиях, использующих этот трейд.
@@ -498,21 +519,24 @@ $bot->onException(function (Throwable $exception, BaseEvent $event): bool {
 Этот трейд используют события, связанные с комментариями к постам в каналах.
 Предоставляет методы:
 
-| Метод                               | Возвращает          | Описание                                                           |
-|-------------------------------------|---------------------|--------------------------------------------------------------------|
-| `deleteComment()`                   | `void`              | Удалить комментарий                                                |
-| `editComment($comment)`             | `void`              | Редактировать комментарий                                          |
-| `getChatId()`                       | `int`               | ID канала, где был оставлен комментарий                            |
-| `getComment()`                      | `CommentMessage`    | Объект комментария                                                 |
-| `getPostId()`                       | `non-empty-string`  | ID поста, к которому оставлен комментарий                          |
-| `getUser()`                         | `User\|null`        | Отправитель комментария (`null`, если опубликован от имени канала) |
-| `getUserId()`                       | `int\|null`         | ID отправителя комментария (может быть `null`)                     |
-| `isChannel()`                       | `bool`              | `true`, если комментарий опубликован от имени канала               |
-| `isChat()`                          | `bool`              | `true`, если комментарий опубликован пользователем или ботом       |
-| `reply($comment, $asReply = false)` | `SendCommentResult` | Ответить комментарием к тому же посту                              |
-| `replyToUser($message)`             | `SendMessageResult` | Ответить автору комментария в диалоге                              |
-| `requireUser()`                     | `User`              | Отправитель комментария, `SenderUnknownException` вместо `null`    |
-| `requireUserId()`                   | `int`               | ID отправителя комментария, `SenderUnknownException` вместо `null` |
+| Метод                               | Возвращает          | Описание                                                     |
+|-------------------------------------|---------------------|--------------------------------------------------------------|
+| `deleteComment()`                   | `void`              | Удалить комментарий                                          |
+| `editComment($comment)`             | `void`              | Редактировать комментарий                                    |
+| `getChatId()`                       | `int`               | Идентификатор канала, в котором оставили комментарий         |
+| `getComment()`                      | `CommentMessage`    | Объект комментария                                           |
+| `getPostId()`                       | `non-empty-string`  | Идентификатор поста, к которому оставили комментарий         |
+| `getUser()`                         | `User\|null`        | Отправитель комментария                                      |
+| `getUserId()`                       | `int\|null`         | Идентификатор отправителя комментария                        |
+| `isChannel()`                       | `bool`              | `true`, если комментарий опубликован от имени канала         |
+| `isChat()`                          | `bool`              | `true`, если комментарий опубликован пользователем или ботом |
+| `reply($comment, $asReply = false)` | `SendCommentResult` | Ответить комментарием к тому же посту                        |
+| `replyToUser($message)`             | `SendMessageResult` | Ответить автору комментария в диалоге                        |
+| `requireUser()`                     | `User`              | Отправитель комментария                                      |
+| `requireUserId()`                   | `int`               | Идентификатор отправителя комментария                        |
+
+Если комментарий опубликован от имени канала, `getUser()` возвращает `null`. Если отправитель неизвестен,
+`requireUser()` и `requireUserId()` выбрасывают `SenderUnknownException`.
 
 Дополнительно включает `SendMessageToUserTrait` — его метод `sendMessageToUser()` доступен во всех
 событиях, использующих этот трейд.
@@ -521,10 +545,11 @@ $bot->onException(function (Throwable $exception, BaseEvent $event): bool {
 
 ### MessageCreatedEvent
 
-| Метод             | Возвращает     | Описание                                           |
-|-------------------|----------------|----------------------------------------------------|
-| `getMessage()`    | `Message`      | Новое созданное сообщение                          |
-| `getUserLocale()` | `string\|null` | Язык пользователя (IETF BCP 47), только в диалогах |
+| Метод               | Возвращает       | Описание                                           |
+|---------------------|------------------|----------------------------------------------------|
+| `getMessage()`      | `CreatedMessage` | Отправленное сообщение или опубликованный пост     |
+| `getScheduledMid()` | `string\|null`   | Исходный идентификатор отложенного сообщения       |
+| `getUserLocale()`   | `string\|null`   | Язык пользователя (IETF BCP 47), только в диалогах |
 
 **Трейды:** `MessageEventTrait` (включает `SendMessageToChatTrait` и `SendMessageToUserTrait`)
 
@@ -538,12 +563,76 @@ $bot->onException(function (Throwable $exception, BaseEvent $event): bool {
 
 ### MessageRemovedEvent
 
-| Метод            | Возвращает         | Описание                                                |
-|------------------|--------------------|---------------------------------------------------------|
-| `getChatId()`    | `int`              | ID чата, где сообщение было удалено                     |
-| `getMessageId()` | `non-empty-string` | ID удалённого сообщения                                 |
-| `getUser()`      | `null`             | Всегда `null`: событие не содержит объекта пользователя |
-| `getUserId()`    | `int`              | ID пользователя, удалившего сообщение                   |
+| Метод            | Возвращает         | Описание                                         |
+|------------------|--------------------|--------------------------------------------------|
+| `getChatId()`    | `int`              | Идентификатор чата, где сообщение было удалено   |
+| `getMessageId()` | `non-empty-string` | Идентификатор удалённого сообщения               |
+| `getUser()`      | `null`             | Всегда `null`                                    |
+| `getUserId()`    | `int`              | Идентификатор пользователя, удалившего сообщение |
+
+**Трейды:** `SendMessageToChatTrait`, `SendMessageToUserTrait`
+
+### ScheduledMessageEventTrait (трейд отложенного поста)
+
+Этот трейд используют события создания и редактирования отложенных постов в каналах.
+Предоставляет методы:
+
+| Метод                                | Возвращает                | Описание                                            |
+|--------------------------------------|---------------------------|-----------------------------------------------------|
+| `deleteScheduledMessage()`           | `void`                    | Отменить запланированную отправку поста             |
+| `editScheduledMessage($messageBody)` | `ScheduledMessage`        | Отредактировать отложенный пост                     |
+| `getChatId()`                        | `int`                     | Идентификатор канала                                |
+| `getContactAttachment()`             | `ContactAttachment\|null` | Первое вложение с контактом                         |
+| `getMessage()`                       | `ScheduledMessage`        | Созданный или изменённый отложенный пост            |
+| `getScheduledAt()`                   | `DateTimeImmutable`       | Запланированное время отправки                      |
+| `getScheduledAtRaw()`                | `non-negative-int`        | Запланированное время отправки в миллисекундах Unix |
+| `getUser()`                          | `User\|null`              | Отправитель поста                                   |
+| `getUserId()`                        | `int\|null`               | Идентификатор отправителя поста                     |
+| `isChannel()`                        | `bool`                    | `true`, если получатель — канал                     |
+| `isChat()`                           | `bool`                    | `true`, если получатель — групповой чат             |
+| `isContact()`                        | `bool`                    | `true`, если среди вложений есть контакт            |
+| `isDialog()`                         | `bool`                    | `true`, если получатель — диалог                    |
+| `isUnsupported()`                    | `bool`                    | `true`, если тип получателя неизвестен              |
+| `rescheduleMessage($scheduledAt)`    | `ScheduledMessage`        | Изменить запланированное время отправки             |
+
+Дополнительно включает `SendMessageToChatTrait` — его методы `sendMessageToChat()` и `sendActionToChat()` доступны
+во всех событиях, использующих этот трейд.
+
+**Используют:** `ScheduledMessageCreatedEvent`, `ScheduledMessageEditedEvent`.
+
+### ScheduledMessageCreatedEvent
+
+Создан отложенный пост в канале.
+
+**Трейды:** `ScheduledMessageEventTrait` (включает `SendMessageToChatTrait`)
+
+### ScheduledMessageEditedEvent
+
+Изменён отложенный пост в канале.
+
+**Трейды:** `ScheduledMessageEventTrait` (включает `SendMessageToChatTrait`)
+
+### ScheduledMessageFailedEvent
+
+| Метод            | Возвращает                            | Описание                                                                    |
+|------------------|---------------------------------------|-----------------------------------------------------------------------------|
+| `getChatId()`    | `int`                                 | Идентификатор чата или канала, куда не удалось отправить сообщение или пост |
+| `getMessageId()` | `non-empty-string`                    | Идентификатор сообщения или поста, который не удалось отправить             |
+| `getReason()`    | `ScheduledMessageFailureReason\|null` | Причина ошибки, если код передан и известен                                 |
+| `getReasonRaw()` | `int<-128, 127>\|null`                | Исходный числовой код причины                                               |
+| `getUser()`      | `null`                                | Всегда `null`                                                               |
+| `getUserId()`    | `int`                                 | Идентификатор автора сообщения или поста                                    |
+
+**Трейды:** `SendMessageToChatTrait`, `SendMessageToUserTrait`
+
+### ScheduledMessageRemovedEvent
+
+| Метод            | Возвращает         | Описание                                                      |
+|------------------|--------------------|---------------------------------------------------------------|
+| `getChatId()`    | `int`              | Идентификатор чата или канала, где удалено сообщение или пост |
+| `getMessageId()` | `non-empty-string` | Идентификатор удалённого отложенного сообщения или поста      |
+| `getUser()`      | `null`             | Всегда `null`                                                 |
+| `getUserId()`    | `int`              | Идентификатор пользователя, удалившего сообщение или пост     |
 
 **Трейды:** `SendMessageToChatTrait`, `SendMessageToUserTrait`
 
@@ -565,14 +654,14 @@ $bot->onException(function (Throwable $exception, BaseEvent $event): bool {
 
 ### CommentRemovedEvent
 
-| Метод             | Возвращает               | Описание                                |
-|-------------------|--------------------------|-----------------------------------------|
-| `getChatId()`     | `int`                    | ID чата, где комментарий был удалён     |
-| `getMessageId()`  | `non-empty-string`       | ID удалённого комментария               |
-| `getPostId()`     | `non-empty-string\|null` | ID поста в канале, если он передан      |
-| `getUser()`       | `null`                   | Всегда `null`                           |
-| `getUserId()`     | `int\|null`              | ID пользователя, удалившего комментарий |
-| `reply($comment)` | `SendCommentResult`      | Ответить комментарием к тому же посту   |
+| Метод             | Возвращает               | Описание                                           |
+|-------------------|--------------------------|----------------------------------------------------|
+| `getChatId()`     | `int`                    | Идентификатор чата, где комментарий был удалён     |
+| `getMessageId()`  | `non-empty-string`       | Идентификатор удалённого комментария               |
+| `getPostId()`     | `non-empty-string\|null` | Идентификатор поста в канале                       |
+| `getUser()`       | `null`                   | Всегда `null`                                      |
+| `getUserId()`     | `int\|null`              | Идентификатор пользователя, удалившего комментарий |
+| `reply($comment)` | `SendCommentResult`      | Ответить комментарием к тому же посту              |
 
 **Трейды:** `SendMessageToUserTrait`
 
@@ -591,10 +680,10 @@ $bot->onException(function (Throwable $exception, BaseEvent $event): bool {
 | `forwardToChat($chatId)`                                                          | `SendMessageResult` | Переслать сообщение в указанный чат          |
 | `forwardToUser($userId)`                                                          | `SendMessageResult` | Переслать сообщение в диалог с пользователем |
 | `getCallback()`                                                                   | `Callback`          | Данные нажатия callback-кнопки               |
-| `getChatId()`                                                                     | `int`               | ID чата                                      |
+| `getChatId()`                                                                     | `int`               | Идентификатор чата                           |
 | `getMessage()`                                                                    | `Message`           | Сообщение с нажатой кнопкой                  |
 | `getUser()`                                                                       | `User`              | Пользователь, нажавший кнопку                |
-| `getUserId()`                                                                     | `int`               | ID пользователя, нажавшего кнопку            |
+| `getUserId()`                                                                     | `int`               | Идентификатор пользователя, нажавшего кнопку |
 | `getUserLocale()`                                                                 | `string\|null`      | Язык пользователя (IETF BCP 47)              |
 | `isChannel()`                                                                     | `bool`              | `true`, если сообщение из канала             |
 | `isChat()`                                                                        | `bool`              | `true`, если сообщение из группы             |
@@ -609,79 +698,83 @@ $bot->onException(function (Throwable $exception, BaseEvent $event): bool {
 
 | Метод             | Возвращает               | Описание                              |
 |-------------------|--------------------------|---------------------------------------|
-| `getChatId()`     | `int`                    | ID диалога                            |
+| `getChatId()`     | `int`                    | Идентификатор диалога                 |
 | `getPayload()`    | `non-empty-string\|null` | Данные из дип-линка (до 128 символов) |
 | `getUser()`       | `User`                   | Пользователь, запустивший бота        |
-| `getUserId()`     | `int`                    | ID пользователя                       |
+| `getUserId()`     | `int`                    | Идентификатор пользователя            |
 | `getUserLocale()` | `string\|null`           | Язык пользователя (IETF BCP 47)       |
 
 **Трейды:** `SendMessageToChatTrait`, `SendMessageToUserTrait`
 
 ### BotStoppedEvent
 
-| Метод             | Возвращает     | Описание                            |
-|-------------------|----------------|-------------------------------------|
-| `getChatId()`     | `int`          | ID диалога                          |
-| `getUser()`       | `User`         | Пользователь, остановивший бота     |
-| `getUserId()`     | `int`          | ID пользователя, остановившего бота |
-| `getUserLocale()` | `string\|null` | Язык пользователя (IETF BCP 47)     |
+| Метод             | Возвращает     | Описание                                       |
+|-------------------|----------------|------------------------------------------------|
+| `getChatId()`     | `int`          | Идентификатор диалога                          |
+| `getUser()`       | `User`         | Пользователь, остановивший бота                |
+| `getUserId()`     | `int`          | Идентификатор пользователя, остановившего бота |
+| `getUserLocale()` | `string\|null` | Язык пользователя (IETF BCP 47)                |
 
 ### BotAddedToChatEvent
 
-| Метод         | Возвращает   | Описание                                                               |
-|---------------|--------------|------------------------------------------------------------------------|
-| `getChatId()` | `int`        | ID чата или канала, куда добавлен бот                                  |
-| `getUser()`   | `User\|null` | Пользователь, добавивший бота в чат. Для каналов возвращает `null`     |
-| `getUserId()` | `int\|null`  | ID пользователя, добавившего бота в чат. Для каналов возвращает `null` |
-| `isChannel()` | `bool`       | `true`, если бот добавлен в канал                                      |
+| Метод         | Возвращает   | Описание                                           |
+|---------------|--------------|----------------------------------------------------|
+| `getChatId()` | `int`        | Идентификатор чата или канала, куда добавили бота  |
+| `getUser()`   | `User\|null` | Пользователь, добавивший бота в чат                |
+| `getUserId()` | `int\|null`  | Идентификатор пользователя, добавившего бота в чат |
+| `isChannel()` | `bool`       | `true`, если бота добавили в канал                 |
+
+Для каналов `getUser()` и `getUserId()` возвращают `null`.
 
 **Трейды:** `SendMessageToChatTrait`, `SendMessageToUserTrait`
 
 ### BotRemovedFromChatEvent
 
-| Метод         | Возвращает   | Описание                                                                |
-|---------------|--------------|-------------------------------------------------------------------------|
-| `getChatId()` | `int`        | ID чата или канала, откуда удалён бот                                   |
-| `getUser()`   | `User\|null` | Пользователь, удаливший бота из чата. Для каналов возвращает `null`     |
-| `getUserId()` | `int\|null`  | ID пользователя, удалившего бота из чата. Для каналов возвращает `null` |
-| `isChannel()` | `bool`       | `true`, если бот удалён из канала                                       |
+| Метод         | Возвращает   | Описание                                            |
+|---------------|--------------|-----------------------------------------------------|
+| `getChatId()` | `int`        | Идентификатор чата или канала, откуда удалили бота  |
+| `getUser()`   | `User\|null` | Пользователь, удаливший бота из чата                |
+| `getUserId()` | `int\|null`  | Идентификатор пользователя, удалившего бота из чата |
+| `isChannel()` | `bool`       | `true`, если бота удалили из канала                 |
+
+Для каналов `getUser()` и `getUserId()` возвращают `null`.
 
 **Трейды:** `SendMessageToUserTrait`
 
 ### BotAdminPermissionsChangedEvent
 
-| Метод                 | Возвращает                        | Описание                                                |
-|-----------------------|-----------------------------------|---------------------------------------------------------|
-| `getBotId()`          | `int`                             | ID бота, чьи права администратора были изменены         |
-| `getChatId()`         | `int`                             | ID группового чата или канала, где произошло событие    |
-| `getPermissions()`    | `list<ChatAdminPermission>\|null` | Права администратора                                    |
-| `getPermissionsRaw()` | `list<string>\|null`              | Права администратора в виде строк                       |
-| `getUser()`           | `null`                            | Всегда `null`: событие не содержит объекта пользователя |
-| `getUserId()`         | `int`                             | ID пользователя или бота, изменившего права             |
-| `isAdmin()`           | `bool`                            | Является ли бот администратором чата или канала         |
-| `isChannel()`         | `bool`                            | `true`, если событие произошло в канале                 |
+| Метод                 | Возвращает                        | Описание                                                        |
+|-----------------------|-----------------------------------|-----------------------------------------------------------------|
+| `getBotId()`          | `int`                             | Идентификатор бота, чьи права администратора были изменены      |
+| `getChatId()`         | `int`                             | Идентификатор группового чата или канала, где произошло событие |
+| `getPermissions()`    | `list<ChatAdminPermission>\|null` | Права администратора                                            |
+| `getPermissionsRaw()` | `list<string>\|null`              | Права администратора в виде строк                               |
+| `getUser()`           | `null`                            | Всегда `null`                                                   |
+| `getUserId()`         | `int`                             | Идентификатор пользователя или бота, изменившего права          |
+| `isAdmin()`           | `bool`                            | Является ли бот администратором чата или канала                 |
+| `isChannel()`         | `bool`                            | `true`, если событие произошло в канале                         |
 
 **Трейды:** `SendMessageToChatTrait`, `SendMessageToUserTrait`
 
 ### ChatTitleChangedEvent
 
-| Метод         | Возвращает         | Описание                              |
-|---------------|--------------------|---------------------------------------|
-| `getChatId()` | `int`              | ID чата                               |
-| `getTitle()`  | `non-empty-string` | Новое название чата                   |
-| `getUser()`   | `User`             | Пользователь, изменивший название     |
-| `getUserId()` | `int`              | ID пользователя, изменившего название |
+| Метод         | Возвращает         | Описание                                         |
+|---------------|--------------------|--------------------------------------------------|
+| `getChatId()` | `int`              | Идентификатор чата                               |
+| `getTitle()`  | `non-empty-string` | Новое название чата                              |
+| `getUser()`   | `User`             | Пользователь, изменивший название                |
+| `getUserId()` | `int`              | Идентификатор пользователя, изменившего название |
 
 **Трейды:** `SendMessageToChatTrait`, `SendMessageToUserTrait`
 
 ### DialogClearedEvent
 
-| Метод             | Возвращает     | Описание                             |
-|-------------------|----------------|--------------------------------------|
-| `getChatId()`     | `int`          | ID чата                              |
-| `getUser()`       | `User`         | Пользователь, очистивший историю     |
-| `getUserId()`     | `int`          | ID пользователя, очистившего историю |
-| `getUserLocale()` | `string\|null` | Язык пользователя (IETF BCP 47)      |
+| Метод             | Возвращает     | Описание                                        |
+|-------------------|----------------|-------------------------------------------------|
+| `getChatId()`     | `int`          | Идентификатор чата                              |
+| `getUser()`       | `User`         | Пользователь, очистивший историю                |
+| `getUserId()`     | `int`          | Идентификатор пользователя, очистившего историю |
+| `getUserLocale()` | `string\|null` | Язык пользователя (IETF BCP 47)                 |
 
 **Трейды:** `SendMessageToChatTrait`, `SendMessageToUserTrait`
 
@@ -689,56 +782,60 @@ $bot->onException(function (Throwable $exception, BaseEvent $event): bool {
 
 | Метод                | Возвращает          | Описание                                                              |
 |----------------------|---------------------|-----------------------------------------------------------------------|
-| `getChatId()`        | `int`               | ID диалога, чата или канала                                           |
+| `getChatId()`        | `int`               | Идентификатор диалога, чата или канала                                |
 | `getMutedUntil()`    | `DateTimeImmutable` | Время, до которого отключены уведомления                              |
 | `getMutedUntilRaw()` | `non-negative-int`  | Время, до которого отключены уведомления (Unix-время в миллисекундах) |
 | `getUser()`          | `User`              | Пользователь, отключивший уведомления                                 |
-| `getUserId()`        | `int`               | ID пользователя, отключившего уведомления                             |
+| `getUserId()`        | `int`               | Идентификатор пользователя, отключившего уведомления                  |
 | `getUserLocale()`    | `string\|null`      | Язык пользователя (IETF BCP 47)                                       |
 
 **Трейды:** `SendMessageToChatTrait`, `SendMessageToUserTrait`
 
 ### DialogUnmutedEvent
 
-| Метод             | Возвращает     | Описание                                 |
-|-------------------|----------------|------------------------------------------|
-| `getChatId()`     | `int`          | ID диалога, чата или канала              |
-| `getUser()`       | `User`         | Пользователь, включивший уведомления     |
-| `getUserId()`     | `int`          | ID пользователя, включившего уведомления |
-| `getUserLocale()` | `string\|null` | Язык пользователя (IETF BCP 47)          |
+| Метод             | Возвращает     | Описание                                            |
+|-------------------|----------------|-----------------------------------------------------|
+| `getChatId()`     | `int`          | Идентификатор диалога, чата или канала              |
+| `getUser()`       | `User`         | Пользователь, включивший уведомления                |
+| `getUserId()`     | `int`          | Идентификатор пользователя, включившего уведомления |
+| `getUserLocale()` | `string\|null` | Язык пользователя (IETF BCP 47)                     |
 
 **Трейды:** `SendMessageToChatTrait`, `SendMessageToUserTrait`
 
 ### DialogRemovedEvent
 
-| Метод             | Возвращает     | Описание                        |
-|-------------------|----------------|---------------------------------|
-| `getChatId()`     | `int`          | ID чата                         |
-| `getUser()`       | `User`         | Пользователь, удаливший чат     |
-| `getUserId()`     | `int`          | ID пользователя, удалившего чат |
-| `getUserLocale()` | `string\|null` | Язык пользователя (IETF BCP 47) |
+| Метод             | Возвращает     | Описание                                   |
+|-------------------|----------------|--------------------------------------------|
+| `getChatId()`     | `int`          | Идентификатор чата                         |
+| `getUser()`       | `User`         | Пользователь, удаливший чат                |
+| `getUserId()`     | `int`          | Идентификатор пользователя, удалившего чат |
+| `getUserLocale()` | `string\|null` | Язык пользователя (IETF BCP 47)            |
 
 ### UserAddedToChatEvent
 
-| Метод            | Возвращает  | Описание                                                |
-|------------------|-------------|---------------------------------------------------------|
-| `getChatId()`    | `int`       | ID чата                                                 |
-| `getInviterId()` | `int\|null` | Пользователь, добавивший в чат (`null`, если по ссылке) |
-| `getUser()`      | `User`      | Пользователь, добавленный в чат                         |
-| `getUserId()`    | `int`       | ID пользователя, добавленного в чат                     |
-| `isChannel()`    | `bool`      | `true`, если пользователь добавлен в канал              |
+| Метод            | Возвращает  | Описание                                       |
+|------------------|-------------|------------------------------------------------|
+| `getChatId()`    | `int`       | Идентификатор чата                             |
+| `getInviterId()` | `int\|null` | Идентификатор пригласившего пользователя       |
+| `getUser()`      | `User`      | Пользователь, добавленный в чат                |
+| `getUserId()`    | `int`       | Идентификатор пользователя, добавленного в чат |
+| `isChannel()`    | `bool`      | `true`, если пользователя добавили в канал     |
+
+Если пользователь вступил в чат по ссылке, `getInviterId()` возвращает `null`.
 
 **Трейды:** `SendMessageToChatTrait`, `SendMessageToUserTrait`
 
 ### UserRemovedFromChatEvent
 
-| Метод          | Возвращает  | Описание                                                         |
-|----------------|-------------|------------------------------------------------------------------|
-| `getAdminId()` | `int\|null` | Администратор, удаливший пользователя (`null`, если покинул сам) |
-| `getChatId()`  | `int`       | ID чата                                                          |
-| `getUser()`    | `User`      | Пользователь, удалённый из чата                                  |
-| `getUserId()`  | `int`       | ID пользователя, удалённого из чата                              |
-| `isChannel()`  | `bool`      | `true`, если пользователь удалён из канала                       |
+| Метод          | Возвращает  | Описание                                              |
+|----------------|-------------|-------------------------------------------------------|
+| `getAdminId()` | `int\|null` | Идентификатор администратора, удалившего пользователя |
+| `getChatId()`  | `int`       | Идентификатор чата                                    |
+| `getUser()`    | `User`      | Пользователь, удалённый из чата                       |
+| `getUserId()`  | `int`       | Идентификатор пользователя, удалённого из чата        |
+| `isChannel()`  | `bool`      | `true`, если пользователь удалён из канала            |
+
+Если пользователь покинул чат сам, `getAdminId()` возвращает `null`.
 
 **Трейды:** `SendMessageToChatTrait`, `SendMessageToUserTrait`
 
@@ -749,7 +846,7 @@ $bot->onException(function (Throwable $exception, BaseEvent $event): bool {
 
 ## Вспомогательные данные события
 
-Каждое событие имеет публичное свойство `$userData` — массив произвольных данных, который Вы можете использовать для
+Каждое событие имеет публичное свойство `$userData` — массив произвольных данных, который вы можете использовать для
 передачи информации между обработчиками.
 
 ```php

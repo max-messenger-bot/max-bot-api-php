@@ -4,18 +4,24 @@ declare(strict_types=1);
 
 namespace MaxMessenger\Bot\MaxBot\Event;
 
+use MaxMessenger\Bot\Exception\ActionProhibited;
 use MaxMessenger\Bot\Exception\MaxBot\Event\SenderUnknownException;
 use MaxMessenger\Bot\Exception\MaxSignValidator\MaxSignValidatorException;
+use MaxMessenger\Bot\Exception\SimpleQueryError;
 use MaxMessenger\Bot\HttpClient\Exception\HttpResponse\Http\ForbiddenException;
 use MaxMessenger\Bot\HttpClient\Exception\HttpResponse\Http\NotFoundException;
 use MaxMessenger\Bot\MaxApiClient;
 use MaxMessenger\Bot\Model\Enum\ChatAdminPermission;
 use MaxMessenger\Bot\Model\Enum\ChatType;
 use MaxMessenger\Bot\Model\Enum\MessageLinkType;
+use MaxMessenger\Bot\Model\Enum\UpdateType;
 use MaxMessenger\Bot\Model\Request\NewMessageBody;
 use MaxMessenger\Bot\Model\Request\NewMessageLink;
 use MaxMessenger\Bot\Model\Response\ContactAttachment;
 use MaxMessenger\Bot\Model\Response\Message;
+use MaxMessenger\Bot\Model\Response\MessageCallbackUpdate;
+use MaxMessenger\Bot\Model\Response\MessageCreatedUpdate;
+use MaxMessenger\Bot\Model\Response\MessageEditedUpdate;
 use MaxMessenger\Bot\Model\Response\SendMessageResult;
 use MaxMessenger\Bot\Model\Response\User;
 
@@ -29,6 +35,7 @@ use function is_string;
  *
  * @psalm-require-extends BaseEvent
  * @property-read MaxApiClient $apiClient
+ * @property-read MessageCallbackUpdate|MessageCreatedUpdate|MessageEditedUpdate $update
  */
 trait MessageEventTrait
 {
@@ -45,11 +52,33 @@ trait MessageEventTrait
      * Нельзя удалять сообщения пользователя, отправленные в диалог.
      *
      * @throws ForbiddenException Если у бота нет прав на удаление сообщения или поста.
+     * @throws SimpleQueryError Если запрос завершился ошибкой.
      * @see MaxApiClient::deleteMessage()
      */
     public function deleteMessage(): void
     {
         $this->apiClient->deleteMessage($this->getMessage());
+    }
+
+    /**
+     * Редактирует сообщение или пост события.
+     *
+     * - В событиях создания и редактирования сообщения метод доступен только для постов в канале.
+     *   Для редактирования поста в канале требуется право {@see ChatAdminPermission::Edit}.
+     * - В событии нажатия кнопки метод доступен везде.
+     *
+     * @param NewMessageBody|string $messageBody Обновлённое содержимое сообщения или поста.
+     * @throws ActionProhibited Если событие создания или редактирования произошло вне канала.
+     * @throws SimpleQueryError Если запрос завершился ошибкой.
+     * @see MaxApiClient::editMessage()
+     */
+    public function editMessage(NewMessageBody|string $messageBody): void
+    {
+        if ($this->update->getUpdateType() !== UpdateType::MessageCallback && !$this->isChannel()) {
+            throw new ActionProhibited();
+        }
+
+        $this->apiClient->editMessage($this->getMessage(), $messageBody);
     }
 
     /**
@@ -122,13 +151,16 @@ trait MessageEventTrait
     }
 
     /**
-     * @return Message Сообщение или пост события.
+     * @return Message Созданное или изменённое сообщение либо пост.
+     *     При нажатии кнопки возвращается исходное сообщение или пост с этой кнопкой.
      */
-    abstract public function getMessage(): Message;
+    public function getMessage(): Message
+    {
+        return $this->update->getMessage();
+    }
 
     /**
-     * @return User|null Пользователь или бот, отправивший сообщение или опубликовавший пост.
-     *     Может быть `null`, если пост опубликован от имени канала.
+     * @return User|null Пользователь или бот, отправивший сообщение, `null` для поста.
      */
     public function getUser(): ?User
     {
@@ -136,8 +168,7 @@ trait MessageEventTrait
     }
 
     /**
-     * @return int|null Идентификатор пользователя или бота, отправившего сообщение или опубликовавшего пост.
-     *     Может быть `null`, если пост опубликован от имени канала.
+     * @return int|null Идентификатор пользователя или бота, отправившего сообщение, `null` для поста.
      */
     public function getUserId(): ?int
     {
@@ -278,8 +309,8 @@ trait MessageEventTrait
     }
 
     /**
-     * @return User Отправитель сообщения или поста.
-     * @throws SenderUnknownException Если пост опубликован от имени канала.
+     * @return User Отправитель сообщения.
+     * @throws SenderUnknownException Для поста.
      */
     public function requireUser(): User
     {
@@ -291,8 +322,8 @@ trait MessageEventTrait
     }
 
     /**
-     * @return int Идентификатор отправителя сообщения или поста.
-     * @throws SenderUnknownException Если пост опубликован от имени канала.
+     * @return int Идентификатор отправителя сообщения.
+     * @throws SenderUnknownException Для поста.
      */
     public function requireUserId(): int
     {

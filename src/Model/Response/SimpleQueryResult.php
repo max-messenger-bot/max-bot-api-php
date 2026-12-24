@@ -22,7 +22,7 @@ class SimpleQueryResult extends BaseResponseModel
     protected readonly array $data;
 
     /**
-     * @return string|null Код ошибки API или `null`, если сервер его не передал.
+     * @return string|null Код ошибки API.
      */
     public function getCode(): ?string
     {

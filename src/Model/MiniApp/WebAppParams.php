@@ -40,7 +40,7 @@ final class WebAppParams extends BaseMiniAppModel
     }
 
     /**
-     * @return string|null Имя устройства, если оно передано во фрагменте URL.
+     * @return string|null Имя устройства из фрагмента URL.
      */
     public function getWebAppDeviceName(): ?string
     {
@@ -48,7 +48,7 @@ final class WebAppParams extends BaseMiniAppModel
     }
 
     /**
-     * @return string|null Платформа клиента МАКС, если она передана во фрагменте URL.
+     * @return string|null Платформа клиента МАКС из фрагмента URL.
      */
     public function getWebAppPlatform(): ?string
     {
@@ -56,7 +56,7 @@ final class WebAppParams extends BaseMiniAppModel
     }
 
     /**
-     * @return string|null Версия клиента МАКС, если она передана во фрагменте URL.
+     * @return string|null Версия клиента МАКС из фрагмента URL.
      */
     public function getWebAppVersion(): ?string
     {

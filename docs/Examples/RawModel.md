@@ -2,7 +2,7 @@
 
 ## Создание RawModel из стандартной модели
 
-Вы можете преобразовать любую стандартную модель запроса в `RawModel`:
+Любую стандартную модель запроса можно преобразовать в `RawModel`:
 
 ```php
 use MaxMessenger\Bot\Model\Request\NewMessageBody;
@@ -22,7 +22,7 @@ $apiClient->sendMessageToChat($chatId, $rawMessage);
 
 ## Создание RawModel напрямую
 
-Вы можете создать `RawModel` с произвольными данными:
+Модель `RawModel` можно создать с произвольными данными:
 
 ```php
 use MaxMessenger\Bot\Model\Request\RawModel;
@@ -95,7 +95,7 @@ var_dump($rawMessage['link']);
 
 ## Наследование от RawModel
 
-Вы можете создать свою собственную модель, унаследовавшись от `RawModel`:
+Собственную модель можно создать, унаследовав её от `RawModel`:
 
 ```php
 use MaxMessenger\Bot\Model\Request\RawModel;

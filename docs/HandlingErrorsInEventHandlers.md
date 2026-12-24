@@ -137,7 +137,7 @@ $bot->onException(function (Throwable $exception, BaseEvent $event) use (&$emerg
 
 ## Определение контекста ошибки
 
-Вы можете получить информацию о том, где произошла ошибка:
+Узнать, где произошла ошибка, можно так:
 
 ```php
 use MaxMessenger\Bot\MaxBot\HandlerListType;
@@ -176,7 +176,7 @@ $bot->onException(function (Throwable $exception, BaseEvent $event): bool {
 
 ## Использование EventException для управления потоком
 
-Вы можете использовать `EventException` для явного управления потоком обработки из обработчика исключений:
+Управлять ходом обработки из обработчика исключений можно с помощью `EventException`:
 
 ```php
 use MaxMessenger\Bot\Exception\MaxBot\Event\EventException;
@@ -322,13 +322,15 @@ $bot->onException(function (Throwable $exception, BaseEvent $event): bool {
 (`UnauthorizedException`, `TooManyRequestsException` и другие), поэтому вместо сравнения кодов можно
 проверять тип исключения. Полный список — в разделе [API-клиент](ApiClient.md#ошибки).
 
-При HTTP 200 сервер также может сообщить об ошибке через `success: false`.
-В этом случае клиент выбрасывает `SimpleQueryError`, а код ошибки API доступен через `getErrorCode()`.
-Сравнивайте его с кодом вроде `not.found`, а не с текстом `getMessage()`.
-Если сервер не передал поле `code`, метод вернёт `null`.
-Метод `getResult()` исключения возвращает исходную модель со всеми данными ответа.
-У `HttpException` код ошибки API доступен через `getError()?->getCode()`; при HTTP 5xx
-структурированного описания ошибки может не быть.
+Способ получить код ошибки API зависит от ответа:
+
+- **HTTP 200 с `success: false`.** Клиент выбрасывает `SimpleQueryError`. Метод `getErrorCode()` возвращает код
+  ошибки API или `null`, если сервер не передал поле `code`. Метод `getResult()` возвращает исходную модель
+  со всеми данными ответа.
+- **Ошибочный HTTP-статус.** У `HttpException` код ошибки API доступен через `getError()?->getCode()`.
+  При HTTP 5xx структурированного описания ошибки может не быть.
+
+Сравнивайте код API с ожидаемым значением, например `not.found`, а не с текстом `getMessage()`.
 
 ## Обработка ошибок в production
 

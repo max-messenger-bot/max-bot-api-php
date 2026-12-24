@@ -26,13 +26,13 @@ interface HttpResponseInterface
 
     /**
      * @param string $name Имя заголовка без учёта регистра.
-     * @return string|null Первое значение заголовка ответа или `null`, если заголовка нет.
+     * @return string|null Первое значение заголовка ответа.
      */
     public function getFirstHeader(string $name): ?string;
 
     /**
      * @return string[][] Заголовки ответа в формате PSR-7: имя заголовка в том виде, как его прислал сервер,
-     *     и список его значений. Для поиска без учёта регистра используйте {@see getFirstHeader()}.
+     *     и список его значений. Поиск без учёта регистра выполняет {@see getFirstHeader()}.
      */
     public function getHeaders(): array;
 

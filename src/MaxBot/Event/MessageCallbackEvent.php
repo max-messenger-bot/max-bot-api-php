@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace MaxMessenger\Bot\MaxBot\Event;
 
+use MaxMessenger\Bot\Exception\SimpleQueryError;
 use MaxMessenger\Bot\MaxApiClient;
 use MaxMessenger\Bot\Model\Request\CallbackAnswer;
 use MaxMessenger\Bot\Model\Request\NewMessageBody;
 use MaxMessenger\Bot\Model\Response\Callback;
-use MaxMessenger\Bot\Model\Response\Message;
 use MaxMessenger\Bot\Model\Response\MessageCallbackUpdate;
 use MaxMessenger\Bot\Model\Response\User;
 
@@ -34,6 +34,7 @@ final class MessageCallbackEvent extends BaseEvent
      * @param NewMessageBody|non-empty-string $message Тело обновлённого сообщения.
      * @param bool $disableLinkPreview Если `true`, сервер не будет генерировать превью для ссылок в тексте
      *     сообщения или поста.
+     * @throws SimpleQueryError Если запрос завершился ошибкой.
      * @see MaxApiClient::answerOnCallback()
      */
     public function answer(NewMessageBody|string $message, bool $disableLinkPreview = false): void
@@ -51,14 +52,6 @@ final class MessageCallbackEvent extends BaseEvent
     public function getCallback(): Callback
     {
         return $this->update->getCallback();
-    }
-
-    /**
-     * @return Message Изначальное сообщение, содержащее встроенную клавиатуру.
-     */
-    public function getMessage(): Message
-    {
-        return $this->update->getMessage();
     }
 
     /**

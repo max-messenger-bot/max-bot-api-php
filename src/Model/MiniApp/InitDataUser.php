@@ -8,7 +8,7 @@ use function is_int;
 use function is_string;
 
 /**
- * Пользователь, открывший мини-приложение MAX.
+ * Пользователь, открывший мини-приложение МАКС.
  *
  * @link https://dev.max.ru/docs/webapps/validation/
  * @link https://dev.max.ru/docs/webapps/bridge/
@@ -45,7 +45,7 @@ final class InitDataUser extends BaseMiniAppModel
     }
 
     /**
-     * @return string|null Язык интерфейса MAX, если он передан.
+     * @return string|null Язык интерфейса МАКС.
      */
     public function getLanguageCode(): ?string
     {

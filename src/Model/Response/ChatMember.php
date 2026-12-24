@@ -34,7 +34,7 @@ class ChatMember extends UserWithPhoto
     protected readonly array $data;
 
     /**
-     * @return string|null Псевдоним участника в чате (maxLength: 16). Может быть только у администратора.
+     * @return string|null Отображаемое название роли владельца или администратора (до 16 символов).
      */
     public function getAlias(): ?string
     {

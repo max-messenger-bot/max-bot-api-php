@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace MaxMessenger\Bot\Tests\Unit\Model\Response;
 
 use Codeception\Test\Unit;
+use MaxMessenger\Bot\Model\Response\CreatedMessage;
 use MaxMessenger\Bot\Model\Response\MessageCreatedUpdate;
 use MaxMessenger\Bot\Model\Response\Update;
 
@@ -22,10 +23,27 @@ final class MessageCreatedUpdateTest extends Unit
         ]);
 
         $message = $update->getMessage();
-        self::assertNotNull($message);
+        self::assertInstanceOf(CreatedMessage::class, $message);
         self::assertSame('mid.1', $message->getBody()->getMid());
+        self::assertNull($message->getScheduledMid());
         self::assertSame($message, $update->getMessage());
         self::assertSame('ru', $update->getUserLocale());
+    }
+
+    public function testScheduledMessageRetainsOriginalMidAfterDelivery(): void
+    {
+        $update = $this->createUpdate([
+            'message' => [
+                'recipient' => ['chat_id' => 100, 'chat_type' => 'dialog', 'user_id' => 200],
+                'timestamp' => 1_700_000_000_000,
+                'body' => ['mid' => 'mid.delivered', 'seq' => 1, 'text' => 'Привет'],
+                'scheduled_mid' => 'mid.out',
+            ],
+        ]);
+
+        $message = $update->getMessage();
+        self::assertSame('mid.out', $message->getScheduledMid());
+        self::assertSame('mid.delivered', $message->getBody()->getMid());
     }
 
     public function testWithoutMessage(): void

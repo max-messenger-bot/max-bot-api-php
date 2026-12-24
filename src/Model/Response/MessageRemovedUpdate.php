@@ -7,7 +7,7 @@ namespace MaxMessenger\Bot\Model\Response;
 use MaxMessenger\Bot\Model\Enum\ChatAdminPermission;
 
 /**
- * Событие удаления сообщения.
+ * Событие удаления сообщения или поста.
  *
  * В групповом чате бот получает событие, только если он администратор с правом
  * {@see ChatAdminPermission::ReadAllMessages}.
@@ -28,7 +28,7 @@ class MessageRemovedUpdate extends Update
     protected readonly array $data;
 
     /**
-     * @return int Идентификатор чата, где сообщение было удалено.
+     * @return int Идентификатор чата или канала, где удалено сообщение или пост.
      */
     public function getChatId(): int
     {
@@ -36,7 +36,7 @@ class MessageRemovedUpdate extends Update
     }
 
     /**
-     * @return non-empty-string Идентификатор удалённого сообщения.
+     * @return non-empty-string Идентификатор удалённого сообщения или поста.
      */
     public function getMessageId(): string
     {
@@ -52,7 +52,7 @@ class MessageRemovedUpdate extends Update
     }
 
     /**
-     * @return int Идентификатор пользователя, удалившего сообщение.
+     * @return int Идентификатор пользователя, удалившего сообщение или пост.
      */
     public function getUserId(): int
     {

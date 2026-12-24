@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace MaxMessenger\Bot\Tests\Unit\Model\Enum;
 
 use BackedEnum;
+use Codeception\Attribute\DataProvider;
 use Codeception\Test\Unit;
 use MaxMessenger\Bot\Model\Enum\AttachmentType;
 use MaxMessenger\Bot\Model\Enum\ButtonType;
@@ -28,6 +29,7 @@ final class EnumValuesTest extends Unit
 {
     /**
      * @return iterable<string, array{class-string<BackedEnum>, list<string>}>
+     * @psalm-suppress PossiblyUnusedMethod Codeception вызывает метод через DataProvider.
      */
     public static function enums(): iterable
     {
@@ -123,6 +125,10 @@ final class EnumValuesTest extends Unit
                 'message_created',
                 'message_edited',
                 'message_removed',
+                'scheduled_message_created',
+                'scheduled_message_edited',
+                'scheduled_message_failed',
+                'scheduled_message_removed',
                 'user_added',
                 'user_removed',
             ],
@@ -133,8 +139,8 @@ final class EnumValuesTest extends Unit
     /**
      * @param class-string<BackedEnum> $enum
      * @param list<string> $expected
-     * @dataProvider enums
      */
+    #[DataProvider('enums')]
     public function testValues(string $enum, array $expected): void
     {
         $values = array_map(static fn(BackedEnum $case): int|string => $case->value, $enum::cases());

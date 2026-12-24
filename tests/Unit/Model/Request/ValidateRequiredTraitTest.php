@@ -6,7 +6,6 @@ namespace MaxMessenger\Bot\Tests\Unit\Model\Request;
 
 use Codeception\Test\Unit;
 use MaxMessenger\Bot\Exception\Validation\RequiredFieldException;
-use MaxMessenger\Bot\Exception\Validation\RequiredOneFieldException;
 use MaxMessenger\Bot\Model\Request\BotCommand;
 use MaxMessenger\Bot\Model\Request\PhotoAttachmentRequestPayload;
 use MaxMessenger\Bot\Model\Request\ValidateRequiredTrait;
@@ -31,15 +30,13 @@ final class ValidateRequiredTraitTest extends Unit
         );
     }
 
-    public function testOneOfFieldsRejectsEmptyStrings(): void
+    public function testOneOfFieldsAcceptsEmptyStringWithValidationDisabled(): void
     {
         PhotoAttachmentRequestPayload::$disableValidation = true;
         /** @psalm-suppress InvalidArgument */
         $payload = PhotoAttachmentRequestPayload::new('', '');
 
-        $this->expectException(RequiredOneFieldException::class);
-
-        $payload->validateRequired();
+        self::assertSame(['url' => ''], (array) $payload->jsonSerialize());
     }
 
     public function testRequiredFieldRejectsEmptyStringEvenWithValidationDisabled(): void

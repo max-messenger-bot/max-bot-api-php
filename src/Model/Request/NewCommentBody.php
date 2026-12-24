@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace MaxMessenger\Bot\Model\Request;
 
+use MaxMessenger\Bot\MaxApiClient;
 use MaxMessenger\Bot\Model\Enum\TextFormat;
 use MaxMessenger\Bot\Model\Response\CommentMessage;
 use MaxMessenger\Bot\Model\Response\CommentMessageBody;
@@ -13,6 +14,9 @@ use function is_string;
 
 /**
  * Тело нового комментария к посту в канале.
+ *
+ * Объект используется при отправке нового комментария к посту в канале ({@see MaxApiClient::sendComment()})
+ * или редактировании существующего ({@see MaxApiClient::editComment()}).
  *
  * В отличие от сообщений в чатах и постов в каналах ({@see NewMessageBody}), в комментариях
  * не поддерживаются вложения `attachments` и пересылка сообщения (тип `forward`).

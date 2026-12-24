@@ -23,6 +23,7 @@ use MaxMessenger\Bot\Tests\Manual\Support\Console;
 use MaxMessenger\Bot\Tests\Manual\Support\ManualEnvironment;
 use MaxMessenger\Bot\Tests\Manual\Support\ManualTestReport;
 use MaxMessenger\Bot\Tests\Manual\Support\Max;
+use MaxMessenger\Bot\Tests\Manual\Support\ScheduledMessageCheck;
 
 use function defined;
 use function dirname;
@@ -333,6 +334,8 @@ $removedValidator = static fn(MessageRemovedEvent $event): bool
     => $event->getChatId() === $chatId && $event->getMessageId() === $userMessageId;
 Max::waitForEvent([UpdateType::MessageRemoved], $removedValidator);
 Console::success('Событие удаления сообщения пользователя получено.');
+
+ScheduledMessageCheck::run($chatId, Max::sendScheduledMessageToTestChat(...));
 
 $heading = 'Этап 3 завершён';
 $text = 'Вернитесь в консоль для просмотра результатов.';

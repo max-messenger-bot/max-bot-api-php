@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace MaxMessenger\Bot\Tests\Unit\Model\Response;
 
+use Codeception\Attribute\DataProvider;
 use Codeception\Test\Unit;
 use MaxMessenger\Bot\Model\Response\SimpleQueryResult;
 
@@ -20,8 +21,8 @@ final class SimpleQueryResultTest extends Unit
 
     /**
      * @param array<string, mixed> $data
-     * @dataProvider unsuccessfulData
      */
+    #[DataProvider('unsuccessfulData')]
     public function testUnsuccessful(array $data): void
     {
         self::assertFalse(SimpleQueryResult::newFromData($data)->isSuccess());
@@ -49,6 +50,7 @@ final class SimpleQueryResultTest extends Unit
 
     /**
      * @return iterable<string, array{array<string, mixed>}>
+     * @psalm-suppress PossiblyUnusedMethod Codeception вызывает метод через DataProvider.
      */
     public static function unsuccessfulData(): iterable
     {

@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace MaxMessenger\Bot\Model\Response;
 
 /**
- * Информация о созданном сообщении.
+ * Информация о созданном сообщении или опубликованном посте.
  *
  * @link https://dev.max.ru/docs-api/methods/POST/messages/
  */
@@ -21,7 +21,7 @@ class SendMessageResult extends BaseResponseModel
     private Message|false $message = false;
 
     /**
-     * @return Message Информация о созданном сообщении.
+     * @return Message Информация о созданном сообщении или опубликованном посте.
      */
     public function getMessage(): Message
     {

@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace MaxMessenger\Bot\Tests\Unit\CurlHttpClient;
 
+use Codeception\Attribute\DataProvider;
+use Codeception\Attribute\Group;
 use Codeception\Test\Unit;
 use MaxMessenger\Bot\Contract\Http\StreamInterface;
 use MaxMessenger\Bot\CurlHttpClient\CurlHttpClient;
@@ -31,6 +33,7 @@ final class CurlHttpClientTest extends Unit
 
     /**
      * @return iterable<string, array{int, bool}> Размер тела и необходимость преобразования в строку.
+     * @psalm-suppress PossiblyUnusedMethod Codeception вызывает метод через DataProvider.
      */
     public static function streamSizes(): iterable
     {
@@ -131,9 +134,7 @@ final class CurlHttpClientTest extends Unit
         ));
     }
 
-    /**
-     * @dataProvider streamSizes
-     */
+    #[DataProvider('streamSizes')]
     public function testRequestConvertsSmallStreamToString(int $size, bool $convertToString): void
     {
         $stream = $this->createMock(StreamInterface::class);
@@ -165,9 +166,7 @@ final class CurlHttpClientTest extends Unit
         ));
     }
 
-    /**
-     * @group network
-     */
+    #[Group('network')]
     public function testRequestGetReturnsResponse(): void
     {
         $response = $this->createClient()->request(new HttpRequest('GET', self::HTTPBIN_URL . '/get?foo=bar'));
@@ -211,9 +210,7 @@ final class CurlHttpClientTest extends Unit
         }
     }
 
-    /**
-     * @group network
-     */
+    #[Group('network')]
     public function testRequestThrowsNetworkExceptionForUnknownHost(): void
     {
         $request = new HttpRequest('GET', 'https://no-such-host.invalid/');

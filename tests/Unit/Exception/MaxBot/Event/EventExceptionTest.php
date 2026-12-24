@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace MaxMessenger\Bot\Tests\Unit\Exception\MaxBot\Event;
 
+use Codeception\Attribute\DataProvider;
 use Codeception\Test\Unit;
 use MaxMessenger\Bot\Exception\MaxApiLogicException;
 use MaxMessenger\Bot\Exception\MaxBot\Event\EventException;
@@ -12,6 +13,7 @@ final class EventExceptionTest extends Unit
 {
     /**
      * @return iterable<string, array{bool|null}>
+     * @psalm-suppress PossiblyUnusedMethod Codeception вызывает метод через DataProvider.
      */
     public static function statuses(): iterable
     {
@@ -39,9 +41,7 @@ final class EventExceptionTest extends Unit
         self::assertNull($exception->getPrevious());
     }
 
-    /**
-     * @dataProvider statuses
-     */
+    #[DataProvider('statuses')]
     public function testStatus(?bool $isHandled): void
     {
         self::assertSame($isHandled, (new EventException($isHandled))->isHandled);

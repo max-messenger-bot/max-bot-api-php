@@ -40,7 +40,7 @@ final class CommentRemovedEvent extends BaseEvent
     }
 
     /**
-     * @return non-empty-string|null Идентификатор поста в канале, если он передан.
+     * @return non-empty-string|null Идентификатор поста в канале.
      */
     public function getPostId(): ?string
     {

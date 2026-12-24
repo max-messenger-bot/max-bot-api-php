@@ -104,7 +104,12 @@ final class FakeMaxHttpClient implements MaxHttpClientInterface
     }
 
     /**
-     * @return array{method: string, path: string, body: object|null, query: array<string|int>|null}|null
+     * @return array{
+     *     method: string,
+     *     path: string,
+     *     body: object|null,
+     *     query: array<string|int>|null,
+     * }|null Последний записанный вызов или `null`, если вызовов ещё не было.
      */
     public function lastCall(): ?array
     {
@@ -152,6 +157,16 @@ final class FakeMaxHttpClient implements MaxHttpClientInterface
         $this->throwIfQueued();
 
         return $this->response;
+    }
+
+    /**
+     * Данные отложенного сообщения для ответов API и обновлений.
+     *
+     * @return array<string, mixed>
+     */
+    public static function scheduledMessageData(): array
+    {
+        return self::messageData() + ['scheduled_at' => 1_700_000_120_123];
     }
 
     public function setExceptionLogger(?Closure $exceptionLogger): static

@@ -32,13 +32,18 @@ use MaxMessenger\Bot\Model\Request\ChatAdmin;
 use MaxMessenger\Bot\Model\Request\ChatPatch;
 use MaxMessenger\Bot\Model\Request\NewCommentBody;
 use MaxMessenger\Bot\Model\Request\NewMessageBody;
+use MaxMessenger\Bot\Model\Request\NewScheduledMessageBody;
+use MaxMessenger\Bot\Model\Response\ScheduledMessage;
 use MaxMessenger\Bot\Tests\Manual\Support\ChannelPermissions;
+use MaxMessenger\Bot\Tests\Manual\Support\ChatResponseCheck;
 use MaxMessenger\Bot\Tests\Manual\Support\Console;
 use MaxMessenger\Bot\Tests\Manual\Support\ManualEnvironment;
 use MaxMessenger\Bot\Tests\Manual\Support\ManualTestReport;
 use MaxMessenger\Bot\Tests\Manual\Support\Max;
+use MaxMessenger\Bot\Tests\Manual\Support\ScheduledMessageCheck;
 use RuntimeException;
 
+use function abs;
 use function array_keys;
 use function count;
 use function defined;
@@ -47,6 +52,7 @@ use function implode;
 use function in_array;
 use function is_array;
 use function mb_strlen;
+use function sprintf;
 
 /**
  * Список тестов:
@@ -55,7 +61,7 @@ use function mb_strlen;
  * - Проверка отсутствия прав администратора у бота.
  * - Проверка типа тестового канала.
  * - Проверка статуса тестового канала.
- * - Проверка списка полей информации о тестовом канале.
+ * - Проверка списка полей информации о тестовом канале и структуры настроек реакций.
  * - Проверка названия тестового канала.
  * - Проверка прав бота в канале.
  * - Отправка поста ботом.
@@ -208,36 +214,16 @@ Console::success('У бота нет прав администратора в к
 
 // Проверка информации о тестовом канале.
 $channel = $client->getChat($channelId);
-$channelData = $channel->getRawData();
-Console::json($channelData);
-unset($channelData['description']);
-if ($channel->getType() !== ChatType::Channel) {
-    ManualTestReport::fail('Тип канала', 'Ожидался тип channel.');
-}
+Console::json($channel->getRawData());
+$chatResponseMatches = ChatResponseCheck::check($channel, ChatType::Channel);
 if ($channel->getStatus() !== ChatStatus::Active) {
     ManualTestReport::fail('Статус канала', 'Ожидался статус active.');
-}
-$expectedFields = [
-    'chat_id',
-    'type',
-    'status',
-    'last_event_time',
-    'participants_count',
-    'is_public',
-    'title',
-    'link',
-    'messages_count',
-];
-$fieldsMatch = Console::compareArrays($expectedFields, array_keys($channelData), sort: true);
-if (!$fieldsMatch) {
-    ManualTestReport::fail('Информация о канале', 'Список полей не совпал с ожидаемым.');
 }
 if (($channel->getTitle() ?? '') === '') {
     ManualTestReport::fail('Название канала', 'Название канала отсутствует или пустое.');
 }
 if (
-    $fieldsMatch
-    && $channel->getType() === ChatType::Channel
+    $chatResponseMatches
     && $channel->getStatus() === ChatStatus::Active
     && ($channel->getTitle() ?? '') !== ''
 ) {
@@ -678,22 +664,21 @@ try {
 } catch (ModifyMembersError $exception) {
     $expectedError = [
         'success' => false,
-        'failed_user_ids' => [$subscriberId],
-        'failed_user_details' => [
-            [
-                'error_code' => 'add.participant.privacy',
-                'user_ids' => [$subscriberId],
-            ],
-        ],
+        'message' => sprintf('Chat %d not found', abs($channelId)),
+        'code' => 'error.not.found',
     ];
     $actualError = $exception->getResult()->getRawData();
     if (!Console::compareArrays($expectedError, $actualError)) {
         ManualTestReport::fail('Добавление подписчика ботом', 'Raw-данные ошибки не совпали с ожидаемыми.');
     } else {
-        Console::success('Отказ в добавлении подписчика ботом проверен.');
+        Console::success('Отказ в добавлении подписчика ботом обёрнут в ModifyMembersError.');
     }
 } catch (HttpResponseException|SimpleQueryError $exception) {
-    ManualTestReport::fail('Добавление подписчика ботом', $exception);
+    ManualTestReport::fail('Добавление подписчика ботом', sprintf(
+        'Ожидалось исключение ModifyMembersError, получено %s (%s).',
+        $exception::class,
+        $exception->getMessage(),
+    ));
 }
 $member = $client->getMembers($channelId, [$subscriberId])->getMembers()[0] ?? null;
 if ($member?->getUserId() === $subscriberId) {
@@ -738,6 +723,14 @@ if ($members !== []) {
 } else {
     $client->deleteMessage($controlId);
 }
+
+ScheduledMessageCheck::run(
+    $channelId,
+    static fn(NewScheduledMessageBody $message): ScheduledMessage => Max::sendScheduledMessageToChannel(
+        $channelId,
+        $message,
+    ),
+);
 
 // Выход бота из канала после завершения проверок.
 $client->leaveChat($channelId);

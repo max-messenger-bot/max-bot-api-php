@@ -8,10 +8,15 @@
     - [sendMessageToChat](#sendmessagetochat)
     - [sendMessageToUser](#sendmessagetouser)
     - [sendMessage](#sendmessage)
+    - [sendScheduledMessageToChat](#sendscheduledmessagetochat)
+    - [sendScheduledMessageToUser](#sendscheduledmessagetouser)
+    - [sendScheduledMessage](#sendscheduledmessage)
 - [Создание сообщения](#создание-сообщения)
     - [Простое текстовое сообщение](#простое-текстовое-сообщение)
     - [Через NewMessageBody](#через-newmessagebody)
+    - [Особенности отложенных сообщений](#особенности-отложенных-сообщений)
 - [Форматирование текста](#форматирование-текста)
+    - [Цитаты в форматированном тексте](#цитаты-в-форматированном-тексте)
 - [Ссылки в сообщениях](#ссылки-в-сообщениях)
     - [Ответ на сообщение](#ответ-на-сообщение)
     - [Пересылка сообщения](#пересылка-сообщения)
@@ -32,10 +37,13 @@
     - [Методы sendMessageToChat / sendMessageToUser](#методы-sendmessagetochat--sendmessagetouser)
     - [Методы forwardToChat / forwardToUser](#методы-forwardtochat--forwardtouser)
 - [Уведомления и оповещения](#уведомления-и-оповещения)
+    - [Без уведомления](#без-уведомления)
+    - [Действия бота](#действия-бота)
 - [Ограничения частоты](#ограничения-частоты)
 - [Обработка ошибок](#обработка-ошибок)
 - [Ответ метода](#ответ-метода)
-- [Редактирование отправленного сообщения](#редактирование-отправленного-сообщения)
+- [Редактирование сообщений](#редактирование-сообщений)
+- [Удаление сообщений](#удаление-сообщений)
 - [Комментарии к постам в канале](#комментарии-к-постам-в-канале)
 
 ## Основные методы
@@ -93,6 +101,67 @@ $result = $client->sendMessage(userId: null, chatId: $chatId, messageBody: 'Пр
 
 > Один из параметров `$userId` или `$chatId` должен быть не-null. Оба одновременно — ошибка.
 
+### sendScheduledMessageToChat
+
+Планирует отправку сообщения в групповой чат или поста в канал. Для публикации в канале боту нужно право `write`.
+
+```php
+use DateTimeImmutable;
+use MaxMessenger\Bot\Model\Request\NewScheduledMessageBody;
+
+$body = NewScheduledMessageBody::make(scheduledAt: new DateTimeImmutable('+15 minutes'), text: 'Привет, чат!');
+$result = $client->sendScheduledMessageToChat($chatId, $body);
+```
+
+Параметры:
+
+- `$chatId` (int) — идентификатор чата или канала
+- `$messageBody` (NewScheduledMessageBody|RawModel) — содержимое и время отправки
+- `$disableLinkPreview` (bool) — отключение предпросмотра ссылок (по умолчанию `false`)
+
+### sendScheduledMessageToUser
+
+Планирует отправку сообщения в диалог с пользователем.
+
+```php
+use DateTimeImmutable;
+use MaxMessenger\Bot\Model\Request\NewScheduledMessageBody;
+
+$body = NewScheduledMessageBody::make(scheduledAt: new DateTimeImmutable('+15 minutes'), text: 'Привет!');
+$result = $client->sendScheduledMessageToUser($userId, $body);
+```
+
+Параметры:
+
+- `$userId` (int) — идентификатор пользователя
+- `$messageBody` (NewScheduledMessageBody|RawModel) — содержимое и время отправки
+- `$disableLinkPreview` (bool) — отключение предпросмотра ссылок (по умолчанию `false`)
+
+### sendScheduledMessage
+
+Планирует отправку сообщения или поста, когда получатель определяется во время выполнения.
+Вам нужно передать один из параметров `$userId` и `$chatId`, а для второго указать `null`.
+
+```php
+use DateTimeImmutable;
+use MaxMessenger\Bot\Model\Request\NewScheduledMessageBody;
+
+$body = NewScheduledMessageBody::make(scheduledAt: new DateTimeImmutable('+15 minutes'), text: 'Привет!');
+
+// Отправка пользователю
+$result = $client->sendScheduledMessage(userId: $userId, chatId: null, messageBody: $body);
+
+// Отправка в чат
+$result = $client->sendScheduledMessage(userId: null, chatId: $chatId, messageBody: $body);
+```
+
+Параметры:
+
+- `$userId` (int|null) — идентификатор пользователя
+- `$chatId` (int|null) — идентификатор чата или канала
+- `$messageBody` (NewScheduledMessageBody|RawModel) — содержимое и время отправки
+- `$disableLinkPreview` (bool) — отключение предпросмотра ссылок (по умолчанию `false`)
+
 ## Создание сообщения
 
 ### Простое текстовое сообщение
@@ -134,6 +203,22 @@ $client->sendMessageToUser($userId, $message);
 
 > **`make()`** требует указания обязательных параметров в конструкторе.<br>
 > **`new()`** позволяет создавать объект без обязательных параметров и задавать их позже.
+
+### Особенности отложенных сообщений
+
+При обработке времени отправки сервер отбрасывает секунды. Минимальное время отправки в SDK — начало следующей минуты.
+Если наступила минута `scheduled_at`, сообщение уже отправлено.
+
+`scheduled_at` задаёт запланированное время отправки в миллисекундах Unix. Несколько сообщений могут иметь одинаковое
+значение `scheduled_at`. МАКС использует внутреннее время запланированной отправки для порядка публикации и сортирует
+по нему список отложенных сообщений при выборке по чату. Это время может отличаться от `scheduled_at`. Оно закодировано
+в `mid` и извлекается из старших 48 бит `seq`. Формат идентификатора описан в разделе
+[«Разбор mid»](MessageIdParser.md#разбор-mid).
+
+При редактировании сообщения с сохранением времени отправки `mid` остаётся прежним. Изменение `scheduled_at` меняет
+`mid` и `seq`. После публикации МАКС присваивает сообщению новый `mid` с реальным временем отправки сообщения.
+
+Исходный идентификатор доступен через `CreatedMessage::getScheduledMid()` или `MessageCreatedEvent::getScheduledMid()`.
 
 ## Форматирование текста
 
@@ -509,7 +594,7 @@ $message = NewMessageBody::new()
 
 ### Действия бота
 
-Перед отправкой можно показать действие «бот печатает»:
+Перед отправкой вы можете показать действие «бот печатает»:
 
 ```php
 use MaxMessenger\Bot\Model\Enum\SenderAction;
@@ -571,8 +656,9 @@ $client->sendAction($chatId, new ActionRequestBody(SenderAction::MarkSeen));
 Метод `sendMessage()` автоматически повторяет запрос при ошибке неготовности вложения (`attachment.not.ready`).
 По умолчанию задержки берутся из общего расписания `$apiConfig->retryAttempts`.
 Если ошибка сохраняется после всех повторов, клиент выбрасывает `BadRequestException`.
-Через `setAttachmentRetryAttempts()` можно задать свои интервалы в миллисекундах, отключить повторы
-или использовать общее расписание `$apiConfig->retryAttempts`.
+Отдельное расписание повторов для неготовых вложений можно задать через `setAttachmentRetryAttempts()`.
+Этот метод принимает интервалы в миллисекундах, позволяет отключить повторы или вернуться к общему расписанию
+`$apiConfig->retryAttempts`.
 
 ```php
 $apiConfig->setAttachmentRetryAttempts([1000, 2000]); // отдельное расписание, мс
@@ -581,7 +667,7 @@ $apiConfig->setAttachmentRetryAttempts(null);         // использоват�
 ```
 
 Для больших вложений поставьте загрузку и отправку сообщения в фоновую очередь, чтобы обработчик обновления мог сразу
-вернуть ответ. Для API-клиента фоновой задачи можно задать отдельное расписание с более длинными паузами при
+вернуть ответ. Для API-клиента фоновой задачи вы можете задать отдельное расписание с более длинными паузами при
 `attachment.not.ready`, например 5, 10, 20, 40, 80, 160, 320, 640 и 1280 секунд:
 
 ```php
@@ -590,7 +676,7 @@ $apiConfig->setAttachmentRetryAttempts([5000, 10000, 20000, 40000, 80000, 160000
 
 При сетевых ошибках и ответах с кодами `429`, `500`, `502`, `503`, `504` `MaxHttpClient` повторяет HTTP-запрос.
 По умолчанию задержки для всех HTTP-методов берутся из общего расписания `$apiConfig->retryAttempts`.
-Для `POST` можно задать отдельное расписание, отключить повторы или вернуться к общему:
+Повторы запросов `POST` можно настроить отдельно, отключить или выполнять по общему расписанию:
 
 ```php
 $apiConfig->setPostRetryAttempts([1000, 2000]); // отдельное расписание, мс
@@ -631,10 +717,23 @@ $chatId = $message->getRecipient()->getChatId();
 
 `SendMessageResult::getMessage()` возвращает объект `Message` со всей информацией о созданном сообщении.
 
-## Редактирование отправленного сообщения
+Методы планирования отправки возвращают `SendScheduledMessageResult`. Его метод `getMessage()` возвращает
+`ScheduledMessage` с идентификатором и запланированным временем отправки.
+
+```php
+$result = $client->sendScheduledMessageToChat($chatId, $body);
+$message = $result->getMessage();
+$messageId = $message->getBody()->getMid();
+$scheduledAt = $message->getScheduledAt();
+```
+
+При отправке МАКС присваивает сообщению новый идентификатор и передаёт его в обновлении `message_created`.
+[Жизненный цикл отложенного сообщения в API MAX](https://dev.max.ru/docs-api/use-cases/scheduled-messages/).
+
+## Редактирование сообщений
 
 Метод `editMessage` принимает ID сообщения как строкой, так и объектом `Message` или `MessageBody`. Во втором случае ID
-сообщения (`mid`) будет извлечён автоматически, поэтому полученный из `SendMessageResult` объект можно передавать
+сообщения (`mid`) будет извлечён автоматически, поэтому вы можете передать объект из `SendMessageResult`
 напрямую, не вызывая `getBody()->getMid()`:
 
 ```php
@@ -644,15 +743,42 @@ $result = $client->sendMessageToUser($userId, 'Привет!');
 $client->editMessage($result->getMessage(), 'Обновлённый текст');
 ```
 
+По документации МАКС срок редактирования составляет 7 суток с момента отправки. На 22.12.2026 фактический срок
+редактирования зависит от типа чата. Подробности приведены в описании [`editMessage()`](ApiClient.md#editmessage).
+
+Метод `editScheduledMessage()` меняет содержимое или время отправки отложенного сообщения или поста.
+Передайте идентификатор (`mid`), объект `ScheduledMessage` или `MessageBody` и новые данные в `NewScheduledMessageBody`
+или `RawModel`. Если время отправки изменилось, МАКС присваивает сообщению новый идентификатор.
+Для следующих запросов используйте объект, который вернул метод, или его `mid`.
+
+## Удаление сообщений
+
+Метод `deleteMessage()` удаляет отправленное сообщение в диалоге или групповом чате либо опубликованный пост в канале.
+Он принимает идентификатор (`mid`) в виде строки либо объект `Message` или `MessageBody`.
+Объект из `SendMessageResult` можно передать напрямую.
+
+```php
+$result = $client->sendMessageToUser($userId, 'Привет!');
+$client->deleteMessage($result->getMessage());
+```
+
+Метод `deleteScheduledMessage()` отменяет запланированную отправку сообщения или поста.
+Передайте его текущий идентификатор (`mid`), объект `ScheduledMessage` или его `MessageBody`.
+После отправки используйте `deleteMessage()` с идентификатором отправленного сообщения.
+
 ## Комментарии к постам в канале
 
 Комментарии — отдельная группа методов. Они не поддерживают вложения и пересылку,
 а текст комментария обязателен и не может быть пустой строкой.
 
-Чтобы отправлять комментарии, в настройках канала должны быть включены комментарии, а бот должен быть
-администратором канала с правом `write`. Для чтения комментариев нужно право `read_all_messages`,
-для удаления чужих комментариев — право `delete`. Для редактирования комментариев, опубликованных от
-имени канала, требуется право `edit`; без него бот может редактировать только свои комментарии.
+Права бота для работы с комментариями:
+
+- **Отправка** — бот должен быть администратором канала с правом `write`, а комментарии должны быть включены
+  в настройках канала.
+- **Чтение** — требуется право `read_all_messages`.
+- **Удаление чужих комментариев** — требуется право `delete`.
+- **Редактирование комментариев от имени канала** — требуется право `edit`. Без него бот может редактировать
+  только свои комментарии.
 
 ```php
 use MaxMessenger\Bot\Model\Request\NewCommentBody;
@@ -686,4 +812,4 @@ $client->deleteComment($postId, $comment);
 и `CommentMessage`/`CommentMessageBody` для комментария, — извлекая `mid` автоматически.
 
 Метод `getComments` возвращает последние `$count` комментариев (по умолчанию 50, максимум 100) из указанного промежутка
-времени; маркера следующей страницы API не возвращает, поэтому для перебора сдвигайте границы `$before` и `$after`.
+времени. API не возвращает маркер следующей страницы. Для перебора вы можете сдвигать границы `$before` и `$after`.

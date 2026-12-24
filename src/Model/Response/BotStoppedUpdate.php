@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace MaxMessenger\Bot\Model\Response;
 
 /**
- * Событие остановки бота пользователем в его настройках в МАКС.
+ * Событие остановки или удаления бота пользователем в настройках МАКС.
+ *
+ * При удалении одновременно приходит {@see DialogRemovedUpdate}.
  *
  * @link https://dev.max.ru/docs-api/objects/Update/
  * @link https://dev.max.ru/docs-api/methods/GET/updates/

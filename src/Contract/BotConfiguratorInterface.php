@@ -14,8 +14,7 @@ interface BotConfiguratorInterface
     /**
      * Настраивает бота при вызове {@see MaxBot::registerHandlers()}.
      *
-     * Чтобы зарегистрировать методы конфигуратора по атрибутам, вам нужно вызвать
-     * `$bot->registerHandlersByAttributes($this)`.
+     * Методы конфигуратора можно зарегистрировать по атрибутам через `$bot->registerHandlersByAttributes($this)`.
      *
      * @param MaxBot $bot Настраиваемый бот.
      */

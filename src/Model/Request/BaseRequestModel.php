@@ -5,9 +5,13 @@ declare(strict_types=1);
 namespace MaxMessenger\Bot\Model\Request;
 
 use ArrayIterator;
+use DateTimeImmutable;
 use MaxMessenger\Bot\Contract\ModelInterface;
 use MaxMessenger\Bot\Exception\ActionProhibited;
 use Traversable;
+
+use function intdiv;
+use function sprintf;
 
 /**
  * Базовая модель тела запроса с сериализацией полей для API.
@@ -111,4 +115,23 @@ abstract class BaseRequestModel implements ModelInterface
      * Точка расширения для проверки обязательных полей модели при сериализации.
      */
     public function validateRequired(): void {}
+
+    /**
+     * @param non-negative-int $timestamp Время (Unix-время в миллисекундах).
+     */
+    protected static function makeDateTime(int $timestamp): DateTimeImmutable
+    {
+        if (PHP_VERSION_ID >= 80400) {
+            /**
+             * @psalm-suppress UndefinedMethod, MixedReturnStatement
+             */
+            return DateTimeImmutable::createFromTimestamp($timestamp / 1000);
+        }
+
+        /** @psalm-suppress FalsableReturnStatement */
+        return DateTimeImmutable::createFromFormat(
+            'U.u',
+            sprintf('%d.%06d', intdiv($timestamp, 1000), ($timestamp % 1000) * 1000),
+        );
+    }
 }

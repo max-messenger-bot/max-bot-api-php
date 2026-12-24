@@ -10,10 +10,45 @@ use MaxMessenger\Bot\Model\Enum\ChatType;
 use MaxMessenger\Bot\Model\Response\Chat;
 use MaxMessenger\Bot\Model\Response\Image;
 use MaxMessenger\Bot\Model\Response\Message;
+use MaxMessenger\Bot\Model\Response\ReactionsSettings;
 use MaxMessenger\Bot\Model\Response\UserWithPhoto;
 
 final class ChatTest extends Unit
 {
+    public function testChannelReactionsSettings(): void
+    {
+        $chat = Chat::newFromData([
+            'chat_id' => -100,
+            'type' => 'channel',
+            'status' => 'active',
+            'last_event_time' => 1_700_000_000_000,
+            'participants_count' => 2,
+            'is_public' => false,
+            'reactions_settings' => [
+                'is_active' => true,
+                'update_time' => 0,
+                'max_unique_reactions' => 8,
+                'included' => false,
+                'reactions' => [],
+            ],
+        ]);
+
+        $settings = $chat->getReactionsSettings();
+        self::assertInstanceOf(ReactionsSettings::class, $settings);
+        self::assertTrue($settings->isActive());
+        self::assertNull($settings->getUpdateTime());
+        self::assertSame(0, $settings->getUpdateTimeRaw());
+        self::assertSame(8, $settings->getMaxUniqueReactions());
+        self::assertFalse($settings->isIncluded());
+        self::assertSame([], $settings->getReactions());
+        self::assertSame($settings, $chat->getReactionsSettings());
+
+        $updatedSettingsData = $settings->getRawData();
+        $updatedSettingsData['update_time'] = 1_798_008_248_262;
+        $updatedSettings = ReactionsSettings::newFromData($updatedSettingsData);
+        self::assertSame('1798008248262', $updatedSettings->getUpdateTime()?->format('Uv'));
+    }
+
     public function testDialog(): void
     {
         $chat = Chat::newFromData([
@@ -117,6 +152,7 @@ final class ChatTest extends Unit
         self::assertNull($chat->getLink());
         self::assertNull($chat->getMessagesCount());
         self::assertNull($chat->getPinnedMessage());
+        self::assertNull($chat->getReactionsSettings());
         self::assertNull($chat->getDialogWithUser());
         self::assertNull($chat->getChatMessageId());
     }

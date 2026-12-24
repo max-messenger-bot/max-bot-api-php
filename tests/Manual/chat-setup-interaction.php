@@ -24,6 +24,7 @@ use MaxMessenger\Bot\Model\Enum\UpdateType;
 use MaxMessenger\Bot\Model\Request\ChatPatch;
 use MaxMessenger\Bot\Model\Request\NewMessageBody;
 use MaxMessenger\Bot\Tests\Manual\Support\ChatPermissions;
+use MaxMessenger\Bot\Tests\Manual\Support\ChatResponseCheck;
 use MaxMessenger\Bot\Tests\Manual\Support\Console;
 use MaxMessenger\Bot\Tests\Manual\Support\ManualEnvironment;
 use MaxMessenger\Bot\Tests\Manual\Support\ManualTestReport;
@@ -44,6 +45,7 @@ use function sprintf;
  * - Определение тестового чата по событию добавления бота.
  * - Определение пользователя по событию добавления бота.
  * - Событие добавления бота в чат.
+ * - Список полей информации о групповом чате и структура настроек реакций.
  * - Событие удаления бота из чата.
  * - Отказ в получении чата после удаления бота.
  * - Отказ в отправке сообщения после удаления бота.
@@ -117,8 +119,15 @@ Max::setTestChatId($added->getChatId());
 Console::text('Создан чат «%s» (ID %d).', $chatTitle, $added->getChatId());
 Console::success('Событие добавления бота в чат получено.');
 
-// Проверка события удаления бота из чата.
 $chatId = $added->getChatId();
+// Проверка информации о групповом чате.
+$chat = $client->getChat($chatId);
+Console::json($chat->getRawData());
+if (ChatResponseCheck::check($chat, ChatType::Chat)) {
+    Console::success('Информация о групповом чате проверена.');
+}
+
+// Проверка события удаления бота из чата.
 Max::instructionToChat('Удалите бота из группового чата «%s», затем снова добавьте его в этот чат.', $chatTitle);
 $removeValidator = static function (BotRemovedFromChatEvent $event) use ($chatId): bool {
     return !$event->isChannel() && $event->getChatId() === $chatId;

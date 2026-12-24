@@ -18,7 +18,7 @@ final readonly class HttpRequest implements HttpRequestInterface
      * @param non-empty-string $url Адрес запроса вместе со строкой параметров.
      * @param array<non-empty-string, non-empty-string> $headers Заголовки запроса: имя заголовка и его значение.
      * @param SensitiveParameterValue<non-empty-string>|null $accessToken Токен для заголовка `Authorization`.
-     * @param BodyInterface|null $body Тело запроса или `null`, если тела нет.
+     * @param BodyInterface|null $body Тело запроса.
      * @param non-negative-int|null $timeout Максимальное время выполнения запроса в миллисекундах.
      * @param positive-int|null $lowSpeedLimit Наименьшая допустимая скорость передачи в байтах в секунду.
      * @param positive-int|null $lowSpeedTime Сколько секунд скорость может держаться ниже предела.
@@ -35,7 +35,7 @@ final readonly class HttpRequest implements HttpRequestInterface
     ) {}
 
     /**
-     * @return BodyInterface|null Тело запроса или `null`, если тела нет.
+     * @return BodyInterface|null Тело запроса.
      */
     public function getBody(): ?BodyInterface
     {

@@ -23,7 +23,7 @@ class UploadEndpoint extends BaseResponseModel
     protected readonly array $data;
 
     /**
-     * @return non-empty-string|null Токен для отправки аудио или видео во вложении к сообщению с помощью
+     * @return non-empty-string|null Токен для отправки медиафайла во вложении к сообщению с помощью
      *     {@see MaxApiClient::sendMessage()} или {@see MaxApiClient::editMessage()}.
      */
     public function getToken(): ?string

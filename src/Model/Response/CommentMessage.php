@@ -5,9 +5,12 @@ declare(strict_types=1);
 namespace MaxMessenger\Bot\Model\Response;
 
 use DateTimeImmutable;
+use MaxMessenger\Bot\MaxApiClient;
 
 /**
  * Комментарий к посту в канале.
+ *
+ * Возвращается, например, при получении комментариев к посту ({@see MaxApiClient::getComments()}).
  *
  * В отличие от сообщения в чате или поста в канале не содержит вложений `attachments`
  * и не поддерживает пересылку комментариев (`link.type = forward`).

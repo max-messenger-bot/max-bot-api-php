@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace MaxMessenger\Bot\Model\Request;
 
-use MaxMessenger\Bot\HttpClient\Exception\HttpResponse\Http\BadRequestException;
+use MaxMessenger\Bot\MaxApiClient;
 use MaxMessenger\Bot\Model\Enum\MessageLinkType;
 use MaxMessenger\Bot\Model\Enum\TextFormat;
 use MaxMessenger\Bot\Model\Response\Message;
@@ -17,8 +17,10 @@ use function is_string;
 /**
  * Новое тело сообщения.
  *
- * Объект используется при отправке нового сообщения в чат или канал, редактировании существующего сообщения или поста,
- * а также при callback-отправке сообщения пользователю, нажавшему кнопку в чате или канале.
+ * Объект используется при отправке нового сообщения в чат или канал
+ * ({@see MaxApiClient::sendMessage()}), редактировании существующего сообщения или поста
+ * ({@see MaxApiClient::editMessage()}), а также при callback-отправке сообщения пользователю
+ * при нажатии им кнопки в чате или канале ({@see MaxApiClient::answerOnCallback()}).
  *
  * Параметры объекта содержат текст и способ его форматирования, вложения, ссылку на связанное
  * сообщение (ответ или пересылка) и настройку PUSH-уведомлений для участников чата.
@@ -153,9 +155,8 @@ final class NewMessageBody extends BaseRequestModel
     /**
      * Прикрепляет встроенную клавиатуру к сообщению и возвращает объект для наполнения клавиатуры кнопками.
      *
-     * Вы можете подключить к чат-боту в МАКС inline-клавиатуру. Она позволяет разместить под сообщением бота
-     * до 210 кнопок, сгруппированных в 30 рядов — до 7 кнопок в каждом (до 3, если это кнопки типа `link`,
-     * `open_app`, `request_geo_location` или `request_contact`).
+     * Inline-клавиатура позволяет разместить под сообщением бота до 210 кнопок, сгруппированных в 30 рядов — до
+     * 7 кнопок в каждом (до 3, если это кнопки типа `link`, `open_app`, `request_geo_location` или `request_contact`).
      */
     public function addInlineKeyboard(): InlineKeyboardAttachmentRequestPayload
     {
@@ -168,9 +169,8 @@ final class NewMessageBody extends BaseRequestModel
     /**
      * Прикрепляет встроенную клавиатуру к сообщению.
      *
-     * Вы можете подключить к чат-боту в МАКС inline-клавиатуру. Она позволяет разместить под сообщением бота
-     * до 210 кнопок, сгруппированных в 30 рядов — до 7 кнопок в каждом (до 3, если это кнопки типа `link`,
-     * `open_app`, `request_geo_location` или `request_contact`).
+     * Inline-клавиатура позволяет разместить под сообщением бота до 210 кнопок, сгруппированных в 30 рядов — до
+     * 7 кнопок в каждом (до 3, если это кнопки типа `link`, `open_app`, `request_geo_location` или `request_contact`).
      *
      * @param non-empty-array<non-empty-array<Button>> $buttons Двумерный массив кнопок.
      * @return $this
@@ -424,8 +424,7 @@ final class NewMessageBody extends BaseRequestModel
     /**
      * @param bool $notify Если `false`, участники чата не получат push-уведомления (по умолчанию `true`).
      *     Для каналов нужно передавать `true` или не указывать параметр: каналы не подразумевают
-     *     отправку постов без push-уведомлений. При отправке в канал с `false` Вы получите ошибку
-     *     {@see BadRequestException} с сообщением `errors.send-message.channel-notify`.
+     *     отправку постов без push-уведомлений.
      * @return $this
      */
     public function setNotify(bool $notify): self

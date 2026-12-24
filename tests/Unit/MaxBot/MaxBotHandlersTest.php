@@ -6,6 +6,7 @@ namespace MaxMessenger\Bot\Tests\Unit\MaxBot;
 
 use ArrayObject;
 use Closure;
+use Codeception\Attribute\DataProvider;
 use Codeception\Test\Unit;
 use JsonException;
 use MaxMessenger\Bot\Exception\MaxBot\Update\BadRequestException;
@@ -53,6 +54,7 @@ final class MaxBotHandlersTest extends Unit
     /**
      * @return iterable<string, array{Closure(MaxBot, Closure): MaxBot, array<string, mixed>, class-string<BaseEvent>}>
      * @psalm-suppress MixedArgumentTypeCoercion
+     * @psalm-suppress PossiblyUnusedMethod Codeception вызывает метод через DataProvider.
      */
     public static function eventRegistrars(): iterable
     {
@@ -239,8 +241,8 @@ final class MaxBotHandlersTest extends Unit
      * @param Closure(MaxBot, Closure): MaxBot $register
      * @param array<string, mixed> $data
      * @param class-string<BaseEvent> $eventClass
-     * @dataProvider eventRegistrars
      */
+    #[DataProvider('eventRegistrars')]
     public function testEventRegistrar(Closure $register, array $data, string $eventClass): void
     {
         $bot = $this->createBot();
@@ -262,8 +264,8 @@ final class MaxBotHandlersTest extends Unit
     /**
      * @param Closure(MaxBot, Closure): MaxBot $register
      * @param array<string, mixed> $data
-     * @dataProvider eventRegistrars
      */
+    #[DataProvider('eventRegistrars')]
     public function testEventRegistrarIgnoresOtherEvents(Closure $register, array $data): void
     {
         $bot = $this->createBot();

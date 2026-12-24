@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace MaxMessenger\Bot\Tests\Unit\HttpClient\Exception\HttpResponse\Http;
 
+use Codeception\Attribute\DataProvider;
 use Codeception\Test\Unit;
 use MaxMessenger\Bot\Exception\MaxApiException;
 use MaxMessenger\Bot\HttpClient\Exception\HttpResponse\Http\BadGatewayException;
@@ -36,6 +37,7 @@ final class HttpExceptionTest extends Unit
 {
     /**
      * @return iterable<string, array{class-string<HttpException>, int, bool}>
+     * @psalm-suppress PossiblyUnusedMethod Codeception вызывает метод через DataProvider.
      */
     public static function exceptions(): iterable
     {
@@ -62,8 +64,8 @@ final class HttpExceptionTest extends Unit
 
     /**
      * @param class-string<HttpException> $class
-     * @dataProvider exceptions
      */
+    #[DataProvider('exceptions')]
     public function testConstructorKeepsRequestResponseAndError(string $class, int $httpCode): void
     {
         $request = $this->createRequest();
@@ -83,8 +85,8 @@ final class HttpExceptionTest extends Unit
 
     /**
      * @param class-string<HttpException> $class
-     * @dataProvider exceptions
      */
+    #[DataProvider('exceptions')]
     public function testConstructorWithoutErrorUsesHttpCode(string $class, int $httpCode): void
     {
         $exception = $this->createException(
@@ -101,8 +103,8 @@ final class HttpExceptionTest extends Unit
 
     /**
      * @param class-string<HttpException> $class
-     * @dataProvider exceptions
      */
+    #[DataProvider('exceptions')]
     public function testHierarchy(string $class, int $httpCode, bool $isTemporary): void
     {
         $exception = $this->createException($class, $this->createRequest(), $this->createResponse($httpCode));

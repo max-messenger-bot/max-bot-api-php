@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace MaxMessenger\Bot\Tests\Unit\Model\Request;
 
 use Closure;
+use Codeception\Attribute\DataProvider;
 use Codeception\Test\Unit;
 use MaxMessenger\Bot\Exception\Validation\MaxLengthException;
 use MaxMessenger\Bot\Exception\Validation\MinLengthException;
@@ -28,6 +29,7 @@ final class ButtonTest extends Unit
 {
     /**
      * @return iterable<string, array{Closure(): Button, ButtonType}>
+     * @psalm-suppress PossiblyUnusedMethod Codeception вызывает метод через DataProvider.
      */
     public static function buttons(): iterable
     {
@@ -45,8 +47,8 @@ final class ButtonTest extends Unit
 
     /**
      * @param Closure(): Button $factory
-     * @dataProvider buttons
      */
+    #[DataProvider('buttons')]
     public function testGetType(Closure $factory, ButtonType $type): void
     {
         self::assertSame($type, $factory()->getType());
@@ -54,8 +56,8 @@ final class ButtonTest extends Unit
 
     /**
      * @param Closure(): Button $factory
-     * @dataProvider buttons
      */
+    #[DataProvider('buttons')]
     public function testSetText(Closure $factory): void
     {
         $button = $factory();
@@ -68,8 +70,8 @@ final class ButtonTest extends Unit
 
     /**
      * @param Closure(): Button $factory
-     * @dataProvider buttons
      */
+    #[DataProvider('buttons')]
     public function testSetTextAcceptsMaxLength(Closure $factory): void
     {
         $text = str_repeat('я', 128);
@@ -79,8 +81,8 @@ final class ButtonTest extends Unit
 
     /**
      * @param Closure(): Button $factory
-     * @dataProvider buttons
      */
+    #[DataProvider('buttons')]
     public function testSetTextRejectsEmptyText(Closure $factory): void
     {
         $button = $factory();
@@ -94,8 +96,8 @@ final class ButtonTest extends Unit
 
     /**
      * @param Closure(): Button $factory
-     * @dataProvider buttons
      */
+    #[DataProvider('buttons')]
     public function testSetTextRejectsTooLongText(Closure $factory): void
     {
         $button = $factory();
@@ -110,8 +112,8 @@ final class ButtonTest extends Unit
 
     /**
      * @param Closure(): Button $factory
-     * @dataProvider buttons
      */
+    #[DataProvider('buttons')]
     public function testTextIsRequired(Closure $factory): void
     {
         $button = $factory();

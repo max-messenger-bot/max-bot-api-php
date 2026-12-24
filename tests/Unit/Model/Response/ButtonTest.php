@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace MaxMessenger\Bot\Tests\Unit\Model\Response;
 
+use Codeception\Attribute\DataProvider;
 use Codeception\Test\Unit;
 use MaxMessenger\Bot\Model\Enum\ButtonType;
 use MaxMessenger\Bot\Model\Response\Button;
@@ -19,6 +20,7 @@ final class ButtonTest extends Unit
 {
     /**
      * @return iterable<string, array{array{type: string, text: string, ...<string, string>}, class-string<Button>, ButtonType}>
+     * @psalm-suppress PossiblyUnusedMethod Codeception вызывает метод через DataProvider.
      */
     public static function buttons(): iterable
     {
@@ -58,8 +60,8 @@ final class ButtonTest extends Unit
     /**
      * @param array{type: string, text: string, ...<string, string>} $data
      * @param class-string<Button> $class
-     * @dataProvider buttons
      */
+    #[DataProvider('buttons')]
     public function testNewFromDataCreatesButtonByType(array $data, string $class, ButtonType $type): void
     {
         $button = Button::newFromData($data);

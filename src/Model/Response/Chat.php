@@ -8,6 +8,7 @@ use DateTimeImmutable;
 use MaxMessenger\Bot\MaxApiClient;
 use MaxMessenger\Bot\Model\Enum\ChatStatus;
 use MaxMessenger\Bot\Model\Enum\ChatType;
+use MaxMessenger\Bot\Support\MessageIdParser;
 
 /**
  * Информация о групповом чате, канале или диалоге: его тип, настройки отображения
@@ -35,7 +36,8 @@ class Chat extends BaseResponseModel
      *     dialog_with_user?: array,
      *     messages_count?: non-negative-int,
      *     chat_message_id?: non-empty-string,
-     *     pinned_message?: array
+     *     pinned_message?: array,
+     *     reactions_settings?: array
      * }
      * @psalm-suppress PropertyNotSetInConstructor, NonInvariantDocblockPropertyType
      */
@@ -43,6 +45,7 @@ class Chat extends BaseResponseModel
     private UserWithPhoto|false|null $dialogWithUser = false;
     private Image|false|null $icon = false;
     private Message|false|null $pinnedMessage = false;
+    private ReactionsSettings|false|null $reactionsSettings = false;
 
     /**
      * @return int Идентификатор чата или канала.
@@ -55,20 +58,10 @@ class Chat extends BaseResponseModel
     /**
      * Идентификатор сообщения с кнопкой, через которую был инициирован чат.
      *
-     * Это не `mid`: значение приходит строкой base64url без выравнивающих символов `=`, которая декодируется
-     * в 26 байт — `0x01` (версия), `chat_id` (int64, big-endian), `seq` (int64, big-endian), `0x01`,
-     * `user_id` отправителя сообщения (int64, big-endian). Первые два поля — те же `chat_id` и `seq`,
-     * из которых состоит `mid` сообщения.
+     * Это не `mid`: значение приходит строкой base64url без выравнивающих символов `=`.
      *
-     * Подставлять это значение в {@see MaxApiClient::getMessages()} нельзя: сервер вернёт пустой список
-     * без ошибки. Сначала его нужно преобразовать в `mid`.
-     *
-     * Извлечение `chat_id`, `seq`, `user_id` и `mid`:
-     * ```
-     * $raw = base64_decode(strtr($chat->getChatMessageId(), '-_', '+/'), true);
-     * ['chatId' => $chatId, 'seq' => $seq, 'userId' => $userId] = unpack('x/JchatId/Jseq/x/JuserId', $raw);
-     * $mid = 'mid.' . bin2hex(substr($raw, 1, 16));
-     * ```
+     * Подставлять это значение в {@see MaxApiClient::getMessages()} нельзя, сначала его нужно преобразовать в `mid`.
+     * Разобрать идентификатор и получить `mid` можно через {@see MessageIdParser::parseChatMessageId()}.
      *
      * @return non-empty-string|null Идентификатор сообщения с кнопкой, через которую был инициирован чат.
      */
@@ -130,7 +123,7 @@ class Chat extends BaseResponseModel
     }
 
     /**
-     * @return non-negative-int|null Количество сообщений в групповых чатах и каналах. Недоступно для диалогов.
+     * @return non-negative-int|null Количество сообщений в групповом чате или постов в канале. Недоступно для диалогов.
      */
     public function getMessagesCount(): ?int
     {
@@ -175,6 +168,18 @@ class Chat extends BaseResponseModel
     }
 
     /**
+     * @return ReactionsSettings|null Настройки реакций в чате или канале.
+     */
+    public function getReactionsSettings(): ?ReactionsSettings
+    {
+        return $this->reactionsSettings === false
+            ? ($this->reactionsSettings = ReactionsSettings::newFromNullableData(
+                $this->data['reactions_settings'] ?? null,
+            ))
+            : $this->reactionsSettings;
+    }
+
+    /**
      * @return ChatStatus|null Статус чата.
      */
     public function getStatus(): ?ChatStatus
@@ -216,7 +221,7 @@ class Chat extends BaseResponseModel
     }
 
     /**
-     * @return bool Доступен ли чат публично (для диалогов всегда `false`).
+     * @return bool Доступен ли групповой чат или канал публично. Для диалогов и приватных каналов — всегда `false`.
      */
     public function isPublic(): bool
     {

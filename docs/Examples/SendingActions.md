@@ -41,7 +41,7 @@ $client->sendAction($chatId, SenderAction::TypingOn);
 
 ### Отправка действия с использованием RawModel
 
-Вы также можете использовать `RawModel` для отправки действий:
+Действия также можно отправлять через `RawModel`:
 
 ```php
 use MaxMessenger\Bot\Model\Request\RawModel;

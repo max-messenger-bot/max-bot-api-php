@@ -24,6 +24,7 @@ use MaxMessenger\Bot\Tests\Manual\Support\Console;
 use MaxMessenger\Bot\Tests\Manual\Support\ManualEnvironment;
 use MaxMessenger\Bot\Tests\Manual\Support\ManualTestReport;
 use MaxMessenger\Bot\Tests\Manual\Support\Max;
+use MaxMessenger\Bot\Tests\Manual\Support\ScheduledMessageCheck;
 
 use function array_filter;
 use function count;
@@ -71,6 +72,7 @@ use function substr;
  * - Получение файла.
  * - Отправка полученного файла.
  * - Отправка полученных изображения и видео одним сообщением.
+ * - Создание, получение, изменение и удаление отложенного сообщения.
  * - Отправка форматированного сообщения о завершении этапа в личный диалог.
  *
  * Используемые методы API:
@@ -82,6 +84,10 @@ use function substr;
  * - getMessageById (тестируется)
  * - editMessage (тестируется)
  * - deleteMessage (тестируется)
+ * - sendScheduledMessageToUser (тестируется)
+ * - getScheduledMessages (тестируется)
+ * - editScheduledMessage (тестируется)
+ * - deleteScheduledMessage (тестируется)
  * - answerOnCallback (тестируется)
  * - getUpdates
  * - getSignValidator и MaxSignValidator::validateContactAttachmentHash (через isSelfContact)
@@ -420,7 +426,7 @@ if ($testEditPassed && $deletePassed) {
 $linkYesPayload = 'sdk-test:' . $runId . ':link:yes';
 $linkNoPayload = 'sdk-test:' . $runId . ':link:no';
 $linkBody = new NewMessageBody(
-    'Нажмите «Открыть ссылку»: должна открыться документация MAX. '
+    'Нажмите «Открыть ссылку»: должна открыться документация МАКС. '
     . 'Затем вернитесь в чат и нажмите «Открылась» или «Не открылась».',
 );
 $linkBody
@@ -547,8 +553,8 @@ foreach ([false, true] as $quick) {
 
 // Проверка отправки ссылки с вложением Share.
 $shareUrl = 'https://dev.max.ru/';
-$shareText = 'Документация MAX: ' . $shareUrl;
-$shareMarkup = [['from' => 18, 'length' => 19, 'type' => 'link', 'url' => $shareUrl]];
+$shareText = 'Документация МАКС: ' . $shareUrl;
+$shareMarkup = [['from' => 19, 'length' => 19, 'type' => 'link', 'url' => $shareUrl]];
 $shareBody = new NewMessageBody($shareText);
 $shareBody->addShareAttachment($shareUrl);
 Max::sendFormattedTextToTestUser($shareBody, $shareText, $shareMarkup);
@@ -579,7 +585,7 @@ if (!Console::compareArrays($expectedShareUrls, $actualShareUrls)) {
 
 // Проверка запрета добавления Share для ссылки в тексте сообщения.
 $noPreviewUrl = 'https://dev.max.ru/';
-$noPreviewText = 'Документация MAX: ' . $noPreviewUrl;
+$noPreviewText = 'Документация МАКС: ' . $noPreviewUrl;
 $noPreviewMessage = Max::sendMessageToTestUser(
     new NewMessageBody($noPreviewText),
     disableLinkPreview: true,
@@ -638,6 +644,8 @@ Max::sendMessageToTestUser($albumBody);
 if (Max::isSentMessageValid()) {
     Console::success('Отправка изображения и видео одним сообщением прошла успешно.');
 }
+
+ScheduledMessageCheck::run(Max::getTestDialogId(), Max::sendScheduledMessageToTestUser(...));
 
 $heading = 'Этап 1 завершён';
 $text = 'Вернитесь в консоль для просмотра результатов.';

@@ -41,6 +41,7 @@ class PhotoAttachmentPayload extends BaseResponseModel
     /**
      * @return non-empty-string URL изображения. Время жизни ссылки ограниченно.
      *     Срок истечения указан в параметре `expires` — если он истёк, ссылку необходимо запросить повторно.
+     *     Ссылка доступна в веб-клиенте и на Android.
      */
     public function getUrl(): string
     {

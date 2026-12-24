@@ -35,7 +35,7 @@ trait EnumHelperTrait
     /**
      * Преобразует список значений, если он передан.
      *
-     * @param array<string|int>|null $values Значения элементов перечисления или `null`.
+     * @param array<string|int>|null $values Значения элементов перечисления.
      * @return list<static>|null Найденные элементы или `null`, если список не передан.
      */
     public static function tryFromNullableList(?array $values): ?array

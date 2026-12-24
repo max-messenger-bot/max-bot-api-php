@@ -18,7 +18,6 @@ use Codeception\Actor;
  * @method void lookForwardTo($achieveValue)
  * @method void comment($description)
  * @method void pause($vars = [])
- *
  * @SuppressWarnings(PHPMD)
  */
 class UnitTester extends Actor

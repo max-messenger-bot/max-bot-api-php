@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace MaxMessenger\Bot\Tests\Unit\MaxBot\Event;
 
+use Codeception\Attribute\DataProvider;
 use Codeception\Test\Unit;
 use MaxMessenger\Bot\Exception\MaxBot\Event\PostIdMissingException;
 use MaxMessenger\Bot\Exception\MaxBot\Event\SenderUnknownException;
@@ -28,9 +29,7 @@ use const JSON_UNESCAPED_UNICODE;
  */
 final class CommentEventTraitTest extends Unit
 {
-    /**
-     * @dataProvider updateTypes
-     */
+    #[DataProvider('updateTypes')]
     public function testDeleteComment(string $updateType): void
     {
         $http = new FakeMaxHttpClient(['success' => true]);
@@ -44,9 +43,7 @@ final class CommentEventTraitTest extends Unit
         self::assertSame(['comment_id' => 'mid.comment'], $call['query']);
     }
 
-    /**
-     * @dataProvider updateTypes
-     */
+    #[DataProvider('updateTypes')]
     public function testDeleteCommentWithoutPostId(string $updateType): void
     {
         $http = new FakeMaxHttpClient(['success' => true]);
@@ -60,9 +57,7 @@ final class CommentEventTraitTest extends Unit
         }
     }
 
-    /**
-     * @dataProvider updateTypes
-     */
+    #[DataProvider('updateTypes')]
     public function testEditComment(string $updateType): void
     {
         $http = new FakeMaxHttpClient(['success' => true]);
@@ -77,9 +72,7 @@ final class CommentEventTraitTest extends Unit
         self::assertSame('{"text":"Новый текст"}', json_encode($call['body'], JSON_UNESCAPED_UNICODE));
     }
 
-    /**
-     * @dataProvider updateTypes
-     */
+    #[DataProvider('updateTypes')]
     public function testEditCommentWithBody(string $updateType): void
     {
         $http = new FakeMaxHttpClient(['success' => true]);
@@ -91,9 +84,7 @@ final class CommentEventTraitTest extends Unit
         self::assertSame('{"text":"Новый текст"}', json_encode($call['body'], JSON_UNESCAPED_UNICODE));
     }
 
-    /**
-     * @dataProvider updateTypes
-     */
+    #[DataProvider('updateTypes')]
     public function testEditCommentWithoutPostId(string $updateType): void
     {
         $event = $this->createEvent($updateType, commentData: self::commentWithoutPostId());
@@ -103,9 +94,7 @@ final class CommentEventTraitTest extends Unit
         $event->editComment('Новый текст');
     }
 
-    /**
-     * @dataProvider updateTypes
-     */
+    #[DataProvider('updateTypes')]
     public function testGetPostIdWithoutPostId(string $updateType): void
     {
         $event = $this->createEvent($updateType, commentData: self::commentWithoutPostId());
@@ -115,9 +104,7 @@ final class CommentEventTraitTest extends Unit
         $event->getPostId();
     }
 
-    /**
-     * @dataProvider updateTypes
-     */
+    #[DataProvider('updateTypes')]
     public function testGetters(string $updateType): void
     {
         $event = $this->createEvent($updateType);
@@ -133,9 +120,7 @@ final class CommentEventTraitTest extends Unit
         self::assertFalse($event->isChat());
     }
 
-    /**
-     * @dataProvider updateTypes
-     */
+    #[DataProvider('updateTypes')]
     public function testGettersWithSender(string $updateType): void
     {
         $event = $this->createEvent($updateType, commentData: self::commentWithSender());
@@ -147,9 +132,7 @@ final class CommentEventTraitTest extends Unit
         self::assertTrue($event->isChat());
     }
 
-    /**
-     * @dataProvider updateTypes
-     */
+    #[DataProvider('updateTypes')]
     public function testReply(string $updateType): void
     {
         $http = new FakeMaxHttpClient(['message' => FakeMaxHttpClient::commentData()]);
@@ -164,9 +147,7 @@ final class CommentEventTraitTest extends Unit
         self::assertSame('{"text":"Ответ"}', json_encode($call['body'], JSON_UNESCAPED_UNICODE));
     }
 
-    /**
-     * @dataProvider updateTypes
-     */
+    #[DataProvider('updateTypes')]
     public function testReplyAsReply(string $updateType): void
     {
         $http = new FakeMaxHttpClient(['message' => FakeMaxHttpClient::commentData()]);
@@ -181,9 +162,7 @@ final class CommentEventTraitTest extends Unit
         );
     }
 
-    /**
-     * @dataProvider updateTypes
-     */
+    #[DataProvider('updateTypes')]
     public function testReplyAsReplyWithBody(string $updateType): void
     {
         $http = new FakeMaxHttpClient(['message' => FakeMaxHttpClient::commentData()]);
@@ -200,9 +179,7 @@ final class CommentEventTraitTest extends Unit
         );
     }
 
-    /**
-     * @dataProvider updateTypes
-     */
+    #[DataProvider('updateTypes')]
     public function testReplyToUser(string $updateType): void
     {
         $http = new FakeMaxHttpClient(['message' => FakeMaxHttpClient::messageData()]);
@@ -218,9 +195,7 @@ final class CommentEventTraitTest extends Unit
         self::assertSame(['user_id' => 200, 'disable_link_preview' => 'true'], $call['query']);
     }
 
-    /**
-     * @dataProvider updateTypes
-     */
+    #[DataProvider('updateTypes')]
     public function testReplyToUserWithoutSender(string $updateType): void
     {
         $http = new FakeMaxHttpClient();
@@ -234,9 +209,7 @@ final class CommentEventTraitTest extends Unit
         }
     }
 
-    /**
-     * @dataProvider updateTypes
-     */
+    #[DataProvider('updateTypes')]
     public function testRequireUser(string $updateType): void
     {
         $event = $this->createEvent($updateType, commentData: self::commentWithSender());
@@ -244,9 +217,7 @@ final class CommentEventTraitTest extends Unit
         self::assertSame(200, $event->requireUser()->getUserId());
     }
 
-    /**
-     * @dataProvider updateTypes
-     */
+    #[DataProvider('updateTypes')]
     public function testRequireUserId(string $updateType): void
     {
         $event = $this->createEvent($updateType, commentData: self::commentWithSender());
@@ -254,9 +225,7 @@ final class CommentEventTraitTest extends Unit
         self::assertSame(200, $event->requireUserId());
     }
 
-    /**
-     * @dataProvider updateTypes
-     */
+    #[DataProvider('updateTypes')]
     public function testRequireUserIdWithoutSender(string $updateType): void
     {
         $event = $this->createEvent($updateType);
@@ -266,9 +235,7 @@ final class CommentEventTraitTest extends Unit
         $event->requireUserId();
     }
 
-    /**
-     * @dataProvider updateTypes
-     */
+    #[DataProvider('updateTypes')]
     public function testRequireUserWithoutSender(string $updateType): void
     {
         $event = $this->createEvent($updateType);
@@ -278,9 +245,7 @@ final class CommentEventTraitTest extends Unit
         $event->requireUser();
     }
 
-    /**
-     * @dataProvider updateTypes
-     */
+    #[DataProvider('updateTypes')]
     public function testSendMessageToUser(string $updateType): void
     {
         $http = new FakeMaxHttpClient(['message' => FakeMaxHttpClient::messageData()]);
@@ -294,9 +259,7 @@ final class CommentEventTraitTest extends Unit
         self::assertSame(['user_id' => 200], $call['query']);
     }
 
-    /**
-     * @dataProvider updateTypes
-     */
+    #[DataProvider('updateTypes')]
     public function testSendMessageToUserWithoutSender(string $updateType): void
     {
         $http = new FakeMaxHttpClient();
@@ -312,6 +275,7 @@ final class CommentEventTraitTest extends Unit
 
     /**
      * @return iterable<string, array{string}>
+     * @psalm-suppress PossiblyUnusedMethod Codeception вызывает метод через DataProvider.
      */
     public static function updateTypes(): iterable
     {

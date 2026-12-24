@@ -49,6 +49,38 @@ $apiClient->sendMessageToUser($userId, NewMessageBody::make('Привет'));
 $apiClient->sendMessageToChat($chatId, 'Привет');
 ```
 
+### Отправка отложенных сообщений
+
+**В чат**
+
+```php
+use DateTimeImmutable;
+use MaxMessenger\Bot\Model\Request\NewScheduledMessageBody;
+
+$apiClient->sendScheduledMessageToChat(
+    $chatId,
+    NewScheduledMessageBody::make(
+        scheduledAt: new DateTimeImmutable('+15 minutes'),
+        text: 'Напоминание о встрече',
+    ),
+);
+```
+
+**Пользователю**
+
+```php
+use DateTimeImmutable;
+use MaxMessenger\Bot\Model\Request\NewScheduledMessageBody;
+
+$apiClient->sendScheduledMessageToUser(
+    $userId,
+    NewScheduledMessageBody::make(
+        scheduledAt: new DateTimeImmutable('+15 minutes'),
+        text: 'Напоминание о встрече',
+    ),
+);
+```
+
 ## Отправка сообщений с форматированием
 
 ```php

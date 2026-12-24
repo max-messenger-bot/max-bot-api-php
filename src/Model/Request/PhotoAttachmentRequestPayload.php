@@ -155,11 +155,8 @@ final class PhotoAttachmentRequestPayload extends BaseRequestModel
         self::validateArray('photos', $photos, minItems: 1);
 
         foreach ($photos as $id => $photo) {
-            self::validateString(
-                sprintf('photos[%s].token', $id),
-                $photo instanceof PhotoToken ? $photo->getToken() : $photo['token'],
-                minLength: 1,
-            );
+            $token = $photo instanceof PhotoToken ? $photo->getToken() : $photo['token'];
+            self::validateString(sprintf('photos[%s].token', $id), $token, minLength: 1);
         }
 
         $this->data['photos'] = (object) $photos;

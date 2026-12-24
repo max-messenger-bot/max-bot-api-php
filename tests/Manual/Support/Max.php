@@ -18,6 +18,7 @@ use MaxMessenger\Bot\Model\Enum\UpdateType;
 use MaxMessenger\Bot\Model\Request\AudioAttachmentRequest;
 use MaxMessenger\Bot\Model\Request\FileAttachmentRequest;
 use MaxMessenger\Bot\Model\Request\NewMessageBody;
+use MaxMessenger\Bot\Model\Request\NewScheduledMessageBody;
 use MaxMessenger\Bot\Model\Request\PhotoAttachmentRequest;
 use MaxMessenger\Bot\Model\Request\ShareAttachmentRequest;
 use MaxMessenger\Bot\Model\Request\StickerAttachmentRequest;
@@ -27,7 +28,9 @@ use MaxMessenger\Bot\Model\Response\BotInfo;
 use MaxMessenger\Bot\Model\Response\FileAttachment;
 use MaxMessenger\Bot\Model\Response\Message;
 use MaxMessenger\Bot\Model\Response\PhotoAttachment;
+use MaxMessenger\Bot\Model\Response\ScheduledMessage;
 use MaxMessenger\Bot\Model\Response\SendMessageResult;
+use MaxMessenger\Bot\Model\Response\SendScheduledMessageResult;
 use MaxMessenger\Bot\Model\Response\ShareAttachment;
 use MaxMessenger\Bot\Model\Response\StickerAttachment;
 use MaxMessenger\Bot\Model\Response\Update;
@@ -50,7 +53,7 @@ use function time;
 use function trim;
 
 /**
- * Вспомогательные действия с MAX для ручных сценариев.
+ * Вспомогательные действия с МАКС для ручных сценариев.
  */
 final class Max
 {
@@ -410,6 +413,75 @@ final class Max
     }
 
     /**
+     * Планирует отправку поста в канал и проверяет ответ API.
+     *
+     * @param int $channelId Идентификатор канала.
+     * @param NewScheduledMessageBody $message Содержимое и время отправки поста.
+     * @param bool $disableLinkPreview Отключает предпросмотр ссылок.
+     * @return ScheduledMessage Созданный отложенный пост.
+     */
+    public static function sendScheduledMessageToChannel(
+        int $channelId,
+        NewScheduledMessageBody $message,
+        bool $disableLinkPreview = false,
+    ): ScheduledMessage {
+        $result = self::apiClient()->sendScheduledMessageToChat($channelId, $message, $disableLinkPreview);
+        self::checkSentMessage($message, $result, [
+            'chat_type' => ChatType::Channel->value,
+            'chat_id' => $channelId,
+        ], ['text' => $message->getText() ?? '']);
+
+        return $result->getMessage();
+    }
+
+    /**
+     * Планирует отправку сообщения в чат текущего теста и проверяет ответ API.
+     *
+     * @param NewScheduledMessageBody $message Содержимое и время отправки сообщения.
+     * @param bool $disableLinkPreview Отключает предпросмотр ссылок.
+     * @return ScheduledMessage Созданное отложенное сообщение.
+     */
+    public static function sendScheduledMessageToTestChat(
+        NewScheduledMessageBody $message,
+        bool $disableLinkPreview = false,
+    ): ScheduledMessage {
+        $chatId = self::getTestChatId();
+        $result = self::apiClient()->sendScheduledMessageToChat($chatId, $message, $disableLinkPreview);
+        self::checkSentMessage($message, $result, [
+            'chat_type' => ChatType::Chat->value,
+            'chat_id' => $chatId,
+        ], ['text' => $message->getText() ?? '']);
+
+        return $result->getMessage();
+    }
+
+    /**
+     * Планирует отправку сообщения текущему пользователю теста и проверяет ответ API.
+     *
+     * @param NewScheduledMessageBody $message Содержимое и время отправки сообщения.
+     * @param bool $disableLinkPreview Отключает предпросмотр ссылок.
+     * @return ScheduledMessage Созданное отложенное сообщение.
+     */
+    public static function sendScheduledMessageToTestUser(
+        NewScheduledMessageBody $message,
+        bool $disableLinkPreview = false,
+    ): ScheduledMessage {
+        $userId = self::getTestUserId();
+        $result = self::apiClient()->sendScheduledMessageToUser($userId, $message, $disableLinkPreview);
+        $recipient = $result->getMessage()->getRecipient();
+        if (self::$testDialogId === null && $recipient->getUserId() === $userId) {
+            self::$testDialogId = $recipient->getChatId();
+        }
+        self::checkSentMessage($message, $result, [
+            'chat_type' => ChatType::Dialog->value,
+            'chat_id' => self::getTestDialogId(),
+            'user_id' => $userId,
+        ], ['text' => $message->getText() ?? '']);
+
+        return $result->getMessage();
+    }
+
+    /**
      * Сохраняет ID чата текущего теста.
      *
      * @param int $chatId ID чата теста.
@@ -642,8 +714,8 @@ final class Max
      * @param array<string, mixed> $expectedBody
      */
     private static function checkSentMessage(
-        NewMessageBody $message,
-        SendMessageResult $result,
+        NewMessageBody|NewScheduledMessageBody $message,
+        SendMessageResult|SendScheduledMessageResult $result,
         array $expectedRecipient,
         array $expectedBody,
     ): void {
@@ -729,6 +801,9 @@ final class Max
                 'body' => $expectedBody,
             ],
         ];
+        if ($message instanceof NewScheduledMessageBody) {
+            $expected['message']['scheduled_at'] = $message->getScheduledAtRaw();
+        }
         if ($expectedRecipient['chat_type'] === ChatType::Channel->value) {
             $stat = $sentMessage->getStat();
             if ($stat !== null) {
@@ -755,8 +830,11 @@ final class Max
         );
         Console::diff($expected, $actual);
 
+        $reportTitle = $message instanceof NewScheduledMessageBody
+            ? 'Отправка отложенного сообщения (%s)'
+            : 'Отправка сообщения (%s)';
         ManualTestReport::fail(
-            sprintf('Отправка сообщения (%s)', $message->getFormat()->value ?? 'обычный текст'),
+            sprintf($reportTitle, $message->getFormat()->value ?? 'обычный текст'),
             'Ответ не совпал с ожидаемым. Различия выведены в консоль.',
             notifyUser: true,
         );

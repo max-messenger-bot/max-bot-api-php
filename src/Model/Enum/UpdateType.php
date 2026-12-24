@@ -24,9 +24,13 @@ use MaxMessenger\Bot\Model\Response\Update;
  * - `dialog_removed` — Пользователь удалил диалог с ботом. Одновременно возвращается `bot_stopped`.
  * - `dialog_unmuted` — Пользователь включил уведомления в диалоге с ботом.
  * - `message_callback` — Пользователь нажал callback-кнопку.
- * - `message_created` — Создано сообщение или опубликован пост.
+ * - `message_created` — Отправлено сообщение или опубликован пост, в том числе в запланированное время.
  * - `message_edited` — Изменено сообщение или пост.
  * - `message_removed` — Удалено сообщение или пост.
+ * - `scheduled_message_created` — Создано отложенное сообщение или пост.
+ * - `scheduled_message_edited` — Изменено отложенное сообщение или пост.
+ * - `scheduled_message_failed` — Не удалось отправить отложенное сообщение или пост.
+ * - `scheduled_message_removed` — Удалено отложенное сообщение или пост.
  * - `user_added` — Пользователь добавлен в чат или канал либо присоединился по ссылке.
  * - `user_removed` — Пользователь удалён из чата или канала либо покинул его.
  *
@@ -56,6 +60,10 @@ enum UpdateType: string
     case MessageCreated = 'message_created';
     case MessageEdited = 'message_edited';
     case MessageRemoved = 'message_removed';
+    case ScheduledMessageCreated = 'scheduled_message_created';
+    case ScheduledMessageEdited = 'scheduled_message_edited';
+    case ScheduledMessageFailed = 'scheduled_message_failed';
+    case ScheduledMessageRemoved = 'scheduled_message_removed';
     case UserAdded = 'user_added';
     case UserRemoved = 'user_removed';
 }

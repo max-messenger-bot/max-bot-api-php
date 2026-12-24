@@ -25,7 +25,7 @@ final class ErrorTest extends Unit
 
     public function testIsAttachmentNotReadyByCode(): void
     {
-        $error = Error::newFromData(['code' => 'attachment.not.ready', 'message' => 'Attachment not ready']);
+        $error = Error::newFromData(['code' => 'attachment.not.ready']);
 
         self::assertTrue($error->isAttachmentNotReady());
     }
@@ -47,8 +47,26 @@ final class ErrorTest extends Unit
         self::assertFalse($error->isAttachmentNotReady());
     }
 
+    public function testIsInvalidWithNonStringMessage(): void
+    {
+        self::assertFalse(Error::newFromData(['code' => 'proto.payload', 'message' => 123])->isValid());
+    }
+
+    public function testIsValidWithEmptyCode(): void
+    {
+        $error = Error::newFromData(['code' => '', 'message' => 'Bad request']);
+
+        self::assertTrue($error->isValid());
+        self::assertSame('', $error->getCode());
+    }
+
     public function testIsValidWithoutMessage(): void
     {
-        self::assertFalse(Error::newFromData(['code' => 'proto.payload'])->isValid());
+        $error = Error::newFromData(['code' => 'proto.payload']);
+
+        self::assertTrue($error->isValid());
+        self::assertSame('proto.payload', $error->getCode());
+        self::assertNull($error->getMessage());
+        self::assertFalse($error->isAttachmentNotReady());
     }
 }

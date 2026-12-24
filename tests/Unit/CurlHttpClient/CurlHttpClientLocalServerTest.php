@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace MaxMessenger\Bot\Tests\Unit\CurlHttpClient;
 
+use Codeception\Attribute\DataProvider;
 use Codeception\Test\Unit;
 use MaxMessenger\Bot\Contract\Http\HttpResponseInterface;
 use MaxMessenger\Bot\CurlHttpClient\CurlHttpClient;
@@ -40,6 +41,7 @@ final class CurlHttpClientLocalServerTest extends Unit
 
     /**
      * @return iterable<string, array{non-empty-string}>
+     * @psalm-suppress PossiblyUnusedMethod Codeception вызывает метод через DataProvider.
      */
     public static function methodsWithBody(): iterable
     {
@@ -122,8 +124,8 @@ final class CurlHttpClientLocalServerTest extends Unit
 
     /**
      * @param non-empty-string $method
-     * @dataProvider methodsWithBody
      */
+    #[DataProvider('methodsWithBody')]
     public function testMethodWithoutBodySendsEmptyBody(string $method): void
     {
         $data = self::decode((new CurlHttpClient())->request(new HttpRequest($method, self::url('/echo'))));

@@ -6,6 +6,7 @@ namespace MaxMessenger\Bot\Model\Response;
 
 use DateTimeImmutable;
 use MaxMessenger\Bot\Exception\Validation\RequiredFieldException;
+use MaxMessenger\Bot\MaxApiClient;
 use MaxMessenger\Bot\Model\Enum\UpdateType;
 use TypeError;
 
@@ -17,6 +18,9 @@ use function is_string;
 
 /**
  * Объект, представляющий различные события в диалоге, групповом чате или канале.
+ *
+ * Объект приходит при наступлении события по подписке через Webhook ({@see MaxApiClient::subscribe()})
+ * или возвращается при получении обновлений через Long Polling ({@see MaxApiClient::getUpdates()}).
  *
  * Типы событий и особенности их получения описаны в {@see UpdateType}.
  *
@@ -115,6 +119,10 @@ class Update extends BaseResponseModel
             'message_created' => MessageCreatedUpdate::class,
             'message_edited' => MessageEditedUpdate::class,
             'message_removed' => MessageRemovedUpdate::class,
+            'scheduled_message_created' => ScheduledMessageCreatedUpdate::class,
+            'scheduled_message_edited' => ScheduledMessageEditedUpdate::class,
+            'scheduled_message_failed' => ScheduledMessageFailedUpdate::class,
+            'scheduled_message_removed' => ScheduledMessageRemovedUpdate::class,
             'user_added' => UserAddedToChatUpdate::class,
             'user_removed' => UserRemovedFromChatUpdate::class,
         ];

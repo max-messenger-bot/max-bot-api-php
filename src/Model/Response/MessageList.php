@@ -7,10 +7,10 @@ namespace MaxMessenger\Bot\Model\Response;
 use MaxMessenger\Bot\MaxApiClient;
 
 /**
- * Массив сообщений.
+ * Массив сообщений или постов.
  *
- * Маркер следующей страницы API не возвращает: для перебора сдвигайте границы промежутка времени
- * `before` и `after` в {@see MaxApiClient::getMessages()}.
+ * Маркер следующей страницы API не возвращает. Для перебора сообщений можно сдвигать границы
+ * времени отправки `before` и `after` в {@see MaxApiClient::getMessages()}.
  *
  * @link https://dev.max.ru/docs-api/methods/GET/messages/
  */
@@ -29,7 +29,7 @@ class MessageList extends BaseResponseModel
     private array|false $messages = false;
 
     /**
-     * @return list<Message> Массив сообщений.
+     * @return list<Message> Массив сообщений или постов.
      */
     public function getMessages(): array
     {

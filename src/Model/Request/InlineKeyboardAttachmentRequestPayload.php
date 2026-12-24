@@ -14,7 +14,7 @@ use function count;
 /**
  * Запрос на прикрепление клавиатуры к сообщению.
  *
- * Вы можете подключить к чат-боту в МАКС inline-клавиатуру. Она позволяет разместить под сообщением бота до 210 кнопок,
+ * Inline-клавиатура позволяет разместить под сообщением бота до 210 кнопок,
  * сгруппированных в 30 рядов — до 7 кнопок в каждом (до 3, если это кнопки типа `link`, `open_app`,
  * `request_geo_location` или `request_contact`).
  *
@@ -143,10 +143,10 @@ final class InlineKeyboardAttachmentRequestPayload extends BaseRequestModel
      * Добавить кнопку запуска мини-приложения.
      *
      * @param non-empty-string $text Видимый текст кнопки (maxLength: 128).
-     * @param non-empty-string $webApp Публичное имя (username) бота, чьё мини-приложение надо запустить.
+     * @param non-empty-string $webApp Публичное имя (username) бота или ссылка на него для запуска мини-приложения.
      *     Должно быть непустым даже при указанном `$contactId`.
      * @param int|null $contactId Идентификатор бота, чьё мини-приложение надо запустить.
-     *     Если он указан, MAX выбирает бота по нему и игнорирует значение `web_app`.
+     *     Если он указан, МАКС выбирает бота по нему и игнорирует значение `web_app`.
      * @param non-empty-string|null $payload Параметр запуска, который будет передан в `initData` мини-приложения
      *     (maxLength: 512, pattern: '^[\w-]*$').
      * @return $this

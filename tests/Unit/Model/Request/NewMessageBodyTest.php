@@ -257,13 +257,11 @@ final class NewMessageBodyTest extends Unit
         new NewMessageBody(str_repeat('а', 4001));
     }
 
-    public function testEmptyTextDoesNotSatisfyRequiredFields(): void
+    public function testEmptyTextSatisfiesRequiredFields(): void
     {
         $body = NewMessageBody::new()->setText('');
 
-        $this->expectException(RequiredOneFieldException::class);
-
-        $body->jsonSerialize();
+        self::assertSame(['notify' => true, 'text' => ''], (array) $body->jsonSerialize());
     }
 
     public function testFormatAccessors(): void

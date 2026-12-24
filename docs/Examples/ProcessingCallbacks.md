@@ -4,7 +4,7 @@
 
 В этом документе представлены примеры обработки нажатий кнопок с использованием `CallbackHandler`
 и `CallbackJsonHandler`.
-Обработчики можно зарегистрировать через методы `MaxBot::onCallback()` и `MaxBot::onCallbackJson()`.
+Обработчики нажатий можно зарегистрировать через `MaxBot::onCallback()` и `MaxBot::onCallbackJson()`.
 Для настройки основных обработчиков используются `MaxBot::getCallbackHandler()` и `MaxBot::getCallbackJsonHandler()`.
 
 Связанная документация:

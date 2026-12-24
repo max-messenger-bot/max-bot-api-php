@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace MaxMessenger\Bot\Tests\Unit\Model\Response;
 
+use Codeception\Attribute\DataProvider;
 use Codeception\Test\Unit;
 use MaxMessenger\Bot\Model\Enum\MarkupElementType;
 use MaxMessenger\Bot\Model\Response\EmphasizedMarkup;
@@ -25,6 +26,7 @@ final class MarkupElementTest extends Unit
 {
     /**
      * @return iterable<string, array{array<string, mixed>, class-string<MarkupElement>, MarkupElementType}>
+     * @psalm-suppress PossiblyUnusedMethod Codeception вызывает метод через DataProvider.
      */
     public static function markupTypes(): iterable
     {
@@ -82,8 +84,8 @@ final class MarkupElementTest extends Unit
     /**
      * @param array<string, mixed> $data
      * @param class-string<MarkupElement> $class
-     * @dataProvider markupTypes
      */
+    #[DataProvider('markupTypes')]
     public function testNewFromDataCreatesModelByType(array $data, string $class, MarkupElementType $type): void
     {
         $element = MarkupElement::newFromData($data + ['from' => 3, 'length' => 7]);
@@ -98,8 +100,8 @@ final class MarkupElementTest extends Unit
     /**
      * @param array<string, mixed> $data
      * @param class-string<MarkupElement> $class
-     * @dataProvider markupTypes
      */
+    #[DataProvider('markupTypes')]
     public function testSubclassNewFromDataCreatesItself(array $data, string $class, MarkupElementType $type): void
     {
         $element = $class::newFromData($data + ['from' => 0, 'length' => 1]);

@@ -21,11 +21,12 @@ use function array_key_exists;
 final class CallbackAnswer extends BaseRequestModel
 {
     use ValidateRequiredTrait;
+    use ValidateTrait;
 
     /**
      * @var array{
      *     message?: NewMessageBody,
-     *     notification?: string
+     *     notification?: non-empty-string
      * }
      * @psalm-suppress NonInvariantDocblockPropertyType
      */
@@ -33,7 +34,7 @@ final class CallbackAnswer extends BaseRequestModel
 
     /**
      * @param NewMessageBody|null $message Данные для обновления текущего сообщения.
-     * @param string|null $notification Одноразовое уведомление для пользователя.
+     * @param non-empty-string|null $notification Одноразовое уведомление для пользователя.
      */
     public function __construct(?NewMessageBody $message = null, ?string $notification = null)
     {
@@ -52,6 +53,9 @@ final class CallbackAnswer extends BaseRequestModel
         return $this->data['message'] ?? null;
     }
 
+    /**
+     * @return non-empty-string|null
+     */
     public function getNotification(): ?string
     {
         return $this->data['notification'] ?? null;
@@ -69,7 +73,7 @@ final class CallbackAnswer extends BaseRequestModel
 
     /**
      * @param NewMessageBody|null $message Данные для обновления текущего сообщения.
-     * @param string|null $notification Одноразовое уведомление для пользователя.
+     * @param non-empty-string|null $notification Одноразовое уведомление для пользователя.
      */
     public static function make(?NewMessageBody $message = null, ?string $notification = null): self
     {
@@ -78,7 +82,7 @@ final class CallbackAnswer extends BaseRequestModel
 
     /**
      * @param NewMessageBody|null $message Данные для обновления текущего сообщения.
-     * @param string|null $notification Одноразовое уведомление для пользователя.
+     * @param non-empty-string|null $notification Одноразовое уведомление для пользователя.
      */
     public static function new(?NewMessageBody $message = null, ?string $notification = null): self
     {
@@ -97,11 +101,13 @@ final class CallbackAnswer extends BaseRequestModel
     }
 
     /**
-     * @param string $notification Одноразовое уведомление для пользователя.
+     * @param non-empty-string $notification Одноразовое уведомление для пользователя.
      * @return $this
      */
     public function setNotification(string $notification): self
     {
+        self::validateString('notification', $notification, minLength: 1);
+
         $this->data['notification'] = $notification;
 
         return $this;

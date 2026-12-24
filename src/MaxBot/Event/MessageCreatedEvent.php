@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace MaxMessenger\Bot\MaxBot\Event;
 
 use MaxMessenger\Bot\Model\Enum\ChatAdminPermission;
-use MaxMessenger\Bot\Model\Response\Message;
 use MaxMessenger\Bot\Model\Response\MessageCreatedUpdate;
 
 /**
@@ -21,11 +20,12 @@ final class MessageCreatedEvent extends BaseEvent
     use MessageEventTrait;
 
     /**
-     * @return Message Новое созданное сообщение.
+     * @return string|null Идентификатор отложенного сообщения или поста.
+     *     Возвращается при фактической отправке отложенного сообщения или поста.
      */
-    public function getMessage(): Message
+    public function getScheduledMid(): ?string
     {
-        return $this->update->getMessage();
+        return $this->update->getMessage()->getScheduledMid();
     }
 
     /**

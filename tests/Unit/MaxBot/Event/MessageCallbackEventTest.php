@@ -40,6 +40,19 @@ final class MessageCallbackEventTest extends Unit
         self::assertSame(['callback_id' => 'cb.1', 'disable_link_preview' => 'true'], $call['query']);
     }
 
+    public function testEditMessageInDialog(): void
+    {
+        $http = new FakeMaxHttpClient(['success' => true]);
+        $this->createEventWithHttp($http)->editMessage('Обновлено');
+
+        $call = $http->lastCall();
+        self::assertNotNull($call);
+        self::assertSame('put', $call['method']);
+        self::assertSame('/messages', $call['path']);
+        self::assertSame(['message_id' => 'mid.1'], $call['query']);
+        self::assertSame('Обновлено', ((array) $call['body'])['text']);
+    }
+
     public function testGetCallback(): void
     {
         $callback = $this->createEvent()->getCallback();

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace MaxMessenger\Bot\Tests\Unit\Model\Response;
 
+use Codeception\Attribute\DataProvider;
 use Codeception\Test\Unit;
 use MaxMessenger\Bot\Model\Response\PhotoToken;
 use MaxMessenger\Bot\Model\Response\PhotoTokens;
@@ -14,6 +15,7 @@ final class PhotoTokensTest extends Unit
 {
     /**
      * @return iterable<string, array{array<string, mixed>}>
+     * @psalm-suppress PossiblyUnusedMethod Codeception вызывает метод через DataProvider.
      */
     public static function invalidData(): iterable
     {
@@ -47,8 +49,8 @@ final class PhotoTokensTest extends Unit
 
     /**
      * @param array<string, mixed> $data
-     * @dataProvider invalidData
      */
+    #[DataProvider('invalidData')]
     public function testIsValidWithInvalidData(array $data): void
     {
         self::assertFalse(PhotoTokens::newFromData($data)->isValid());

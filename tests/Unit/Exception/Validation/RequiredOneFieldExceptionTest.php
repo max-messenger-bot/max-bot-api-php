@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace MaxMessenger\Bot\Tests\Unit\Exception\Validation;
 
+use Codeception\Attribute\DataProvider;
 use Codeception\Test\Unit;
 use MaxMessenger\Bot\Exception\Validation\RequiredOneFieldException;
 use MaxMessenger\Bot\Exception\Validation\ValidationException;
@@ -12,6 +13,7 @@ final class RequiredOneFieldExceptionTest extends Unit
 {
     /**
      * @return iterable<string, array{list<string>, string}>
+     * @psalm-suppress PossiblyUnusedMethod Codeception вызывает метод через DataProvider.
      */
     public static function messages(): iterable
     {
@@ -29,8 +31,8 @@ final class RequiredOneFieldExceptionTest extends Unit
 
     /**
      * @param list<string> $fieldNames
-     * @dataProvider messages
      */
+    #[DataProvider('messages')]
     public function testMessage(array $fieldNames, string $expected): void
     {
         $exception = new RequiredOneFieldException($fieldNames);

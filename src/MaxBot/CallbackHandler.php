@@ -13,8 +13,8 @@ use function str_starts_with;
 /**
  * Вспомогательный класс для обработки нажатий Callback-кнопок.
  *
- * По умолчанию действия с дополнительными данными не поддерживаются, но вы можете активировать эту возможность,
- * присвоив свойству `$callbackHandler->actionSeparator` разделитель действий и данных.
+ * По умолчанию действия с дополнительными данными не поддерживаются. Их можно включить, записав разделитель
+ * действий и данных в свойство `$callbackHandler->actionSeparator`.
  */
 final class CallbackHandler
 {
@@ -31,7 +31,7 @@ final class CallbackHandler
     ) {}
 
     /**
-     * @return non-empty-string|null Разделитель имени действия и дополнительного текста или `null`, если он не задан.
+     * @return non-empty-string|null Разделитель имени действия и дополнительного текста.
      */
     public function getActionSeparator(): ?string
     {

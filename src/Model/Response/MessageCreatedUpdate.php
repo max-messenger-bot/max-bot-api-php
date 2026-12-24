@@ -7,7 +7,7 @@ namespace MaxMessenger\Bot\Model\Response;
 use MaxMessenger\Bot\Model\Enum\ChatAdminPermission;
 
 /**
- * Событие создания сообщения.
+ * Событие отправки сообщения или публикации поста, в том числе в запланированное время.
  *
  * В групповом чате бот получает событие, только если он администратор с правом
  * {@see ChatAdminPermission::ReadAllMessages}.
@@ -25,15 +25,15 @@ class MessageCreatedUpdate extends Update
      * @psalm-suppress PropertyNotSetInConstructor, NonInvariantDocblockPropertyType
      */
     protected readonly array $data;
-    private Message|false $message = false;
+    private CreatedMessage|false $message = false;
 
     /**
-     * @return Message Новое созданное сообщение.
+     * @return CreatedMessage Отправленное сообщение или опубликованный пост.
      */
-    public function getMessage(): Message
+    public function getMessage(): CreatedMessage
     {
         return $this->message === false
-            ? $this->message = Message::newFromData($this->data['message'])
+            ? $this->message = CreatedMessage::newFromData($this->data['message'])
             : $this->message;
     }
 

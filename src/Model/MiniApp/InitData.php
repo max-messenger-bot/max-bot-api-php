@@ -11,7 +11,7 @@ use function is_string;
 use function json_decode;
 
 /**
- * Данные запуска мини-приложения MAX из параметров `initData`.
+ * Данные запуска мини-приложения МАКС из параметров `initData`.
  *
  * @link https://dev.max.ru/docs/webapps/validation/
  * @link https://dev.max.ru/docs/webapps/bridge/
@@ -43,7 +43,7 @@ final class InitData extends BaseMiniAppModel
     }
 
     /**
-     * @return InitDataChat|null Чат, из которого открыто мини-приложение, если он передан.
+     * @return InitDataChat|null Чат, из которого открыто мини-приложение.
      */
     public function getChat(): ?InitDataChat
     {

@@ -7,7 +7,7 @@ namespace MaxMessenger\Bot\Model\Response;
 use MaxMessenger\Bot\Model\Enum\ChatAdminPermission;
 
 /**
- * Событие редактирования сообщения.
+ * Событие редактирования сообщения или поста.
  *
  * В групповом чате бот получает событие, только если он администратор с правом
  * {@see ChatAdminPermission::ReadAllMessages}.
@@ -27,7 +27,7 @@ class MessageEditedUpdate extends Update
     private Message|false $message = false;
 
     /**
-     * @return Message Отредактированное сообщение.
+     * @return Message Отредактированное сообщение или пост.
      */
     public function getMessage(): Message
     {

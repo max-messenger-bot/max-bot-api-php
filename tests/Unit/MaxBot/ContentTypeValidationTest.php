@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace MaxMessenger\Bot\Tests\Unit\MaxBot;
 
+use Codeception\Attribute\DataProvider;
 use Codeception\Test\Unit;
 use MaxMessenger\Bot\Exception\MaxBot\Update\BadRequestException;
 use MaxMessenger\Bot\MaxBot;
@@ -15,6 +16,7 @@ final class ContentTypeValidationTest extends Unit
 {
     /**
      * @return iterable<string, array{string}>
+     * @psalm-suppress PossiblyUnusedMethod Codeception вызывает метод через DataProvider.
      */
     public static function acceptedContentTypes(): iterable
     {
@@ -24,6 +26,7 @@ final class ContentTypeValidationTest extends Unit
 
     /**
      * @return iterable<string, array{string}>
+     * @psalm-suppress PossiblyUnusedMethod Codeception вызывает метод через DataProvider.
      */
     public static function rejectedContentTypes(): iterable
     {
@@ -32,9 +35,7 @@ final class ContentTypeValidationTest extends Unit
         yield 'XML' => ['application/xml'];
     }
 
-    /**
-     * @dataProvider acceptedContentTypes
-     */
+    #[DataProvider('acceptedContentTypes')]
     public function testValidateRequestHeadersAcceptsJson(string $contentType): void
     {
         $this->expectNotToPerformAssertions();
@@ -42,9 +43,7 @@ final class ContentTypeValidationTest extends Unit
         (new MaxBot('test-token'))->validateRequestHeaders('POST', $contentType, '2', '');
     }
 
-    /**
-     * @dataProvider rejectedContentTypes
-     */
+    #[DataProvider('rejectedContentTypes')]
     public function testValidateRequestHeadersRejectsOtherContentTypes(string $contentType): void
     {
         $this->expectException(BadRequestException::class);

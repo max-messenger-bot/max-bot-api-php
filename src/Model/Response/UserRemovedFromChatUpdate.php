@@ -28,8 +28,8 @@ class UserRemovedFromChatUpdate extends Update
     private User|false $user = false;
 
     /**
-     * @return int|null Идентификатор администратора, который удалил пользователя из чата или канала.
-     *     Может быть `null`, если пользователь покинул чат или канал сам.
+     * @return int|null Идентификатор администратора, который удалил участника из чата или канала.
+     *     Может быть `null`, если участник вышел сам.
      */
     public function getAdminId(): ?int
     {
